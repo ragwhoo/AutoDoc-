@@ -1,0 +1,163 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { DocumentSchema } from "@/domain/schema";
+import { parseDocument } from "@/domain/validation";
+import { demoDocument } from "@/server/renderer/renderer";
+import { loadStored, saveStored } from "@/lib/storage";
+import { A4Canvas } from "@/components/document/A4Canvas";
+import { ElementView } from "@/components/document/ElementView";
+import { Toolbar } from "./Toolbar";
+import { ComponentsPanel } from "./ComponentsPanel";
+import { PropertiesPanel } from "./PropertiesPanel";
+import { AiPanel } from "./AiPanel";
+import { JsonPanel } from "./JsonPanel";
+
+type View = "visual" | "json";
+
+export default function EditorApp() {
+  const [doc, setDoc] = useState<DocumentSchema>(() => {
+    const stored = loadStored();
+    if (stored) {
+      const parsed = parseDocument(stored.document);
+      if (parsed.ok) return parsed.data;
+    }
+    return demoDocument();
+  });
+  const [history, setHistory] = useState<DocumentSchema[]>([]);
+  const [future, setFuture] = useState<DocumentSchema[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [view, setView] = useState<View>("visual");
+  const [error, setError] = useState<string | null>(null);
+
+  const docRef = useRef(doc);
+  useEffect(() => {
+    docRef.current = doc;
+  }, [doc]);
+  const historyRef = useRef<DocumentSchema[]>([]);
+  const futureRef = useRef<DocumentSchema[]>([]);
+
+  useEffect(() => {
+    saveStored(doc);
+  }, [doc]);
+
+  const pushHistory = useCallback((prev: DocumentSchema) => {
+    historyRef.current = [...historyRef.current, prev];
+    futureRef.current = [];
+    setHistory(historyRef.current);
+    setFuture([]);
+  }, []);
+
+  const updateDoc = useCallback(
+    (next: DocumentSchema) => {
+      pushHistory(docRef.current);
+      setDoc(next);
+    },
+    [pushHistory]
+  );
+
+  const undo = useCallback(() => {
+    const h = historyRef.current;
+    if (h.length === 0) return;
+    const prev = h[h.length - 1];
+    historyRef.current = h.slice(0, -1);
+    futureRef.current = [doc, ...futureRef.current];
+    setHistory(historyRef.current);
+    setFuture(futureRef.current);
+    setDoc(prev);
+  }, [doc]);
+
+  const redo = useCallback(() => {
+    const f = futureRef.current;
+    if (f.length === 0) return;
+    const next = f[0];
+    historyRef.current = [...historyRef.current, doc];
+    futureRef.current = f.slice(1);
+    setHistory(historyRef.current);
+    setFuture(futureRef.current);
+    setDoc(next);
+  }, [doc]);
+
+  const selected = useMemo(
+    () => doc.elements.find((e) => e.id === selectedId) ?? null,
+    [doc, selectedId]
+  );
+
+  const exportPdf = useCallback(async () => {
+    setError(null);
+    try {
+      const res = await fetch("/api/pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ document: doc }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error ?? "PDF generation failed.");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "document.pdf";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "PDF generation failed.");
+    }
+  }, [doc]);
+
+  return (
+    <div className="h-screen flex flex-col bg-neutral-100">
+      <Toolbar
+        canUndo={history.length > 0}
+        canRedo={future.length > 0}
+        onUndo={undo}
+        onRedo={redo}
+        view={view}
+        onViewChange={setView}
+        onExportPdf={exportPdf}
+      />
+      <div className="flex flex-1 overflow-hidden">
+        <ComponentsPanel
+          onAdd={(el) => updateDoc({ ...doc, elements: [...doc.elements, el] })}
+        />
+        <div className="flex-1 overflow-hidden">
+          {view === "visual" ? (
+            <A4Canvas>
+              {doc.elements.map((el) => (
+                <div
+                  key={el.id}
+                  onClick={() => setSelectedId(el.id)}
+                  className={selectedId === el.id ? "ring-2 ring-neutral-400" : ""}
+                >
+                  <ElementView el={el} />
+                </div>
+              ))}
+            </A4Canvas>
+          ) : (
+            <JsonPanel document={doc} />
+          )}
+        </div>
+        <PropertiesPanel
+          element={selected}
+          onChange={(el) =>
+            updateDoc({ ...doc, elements: doc.elements.map((e) => (e.id === el.id ? el : e)) })
+          }
+          onDelete={(id) => {
+            if (selectedId === id) setSelectedId(null);
+            updateDoc({ ...doc, elements: doc.elements.filter((e) => e.id !== id) });
+          }}
+        />
+      </div>
+      <AiPanel document={doc} onApplied={updateDoc} onError={setError} />
+      {error && (
+        <div className="fixed bottom-4 right-4 bg-red-600 text-white text-sm px-4 py-2 rounded-md shadow-lg">
+          {error}
+          <button className="ml-3 underline" onClick={() => setError(null)}>
+            Dismiss
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
