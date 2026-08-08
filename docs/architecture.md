@@ -1,125 +1,164 @@
-# AutoDoc — Architecture
+# AutoDoc — V1 Architecture (Document Intelligence Prototype)
 
 ## Overview
 
-AutoDoc is an AI-powered SaaS for creating, managing, filling, and generating professional
-documents. V1 is a full-stack Next.js application that proves the complete document-generation
-loop: workspace → template → AI → validate → render → preview → PDF.
+AutoDoc V1 is a focused prototype that validates one hypothesis:
+
+> **Can an LLM reliably create a structured document, make targeted edits from
+> natural-language instructions, preserve everything not asked to change, and render the
+> result as a professional A4 document/PDF?**
+
+V1 is deliberately small, local, fast to iterate on, and easy to deploy. It has **no
+database, no auth, no workspaces, no brand system, no billing.** Persistence is
+localStorage. The only external service is OpenRouter.
+
+## Core Loop
+
+```
+User Prompt
+    ↓
+OpenRouter
+    ↓
+Document JSON
+    ↓
+Zod Validation
+    ↓
+A4 Renderer
+    ↓
+Preview
+    ↓
+User asks for modification
+    ↓
+OpenRouter
+    ↓
+Updated Document JSON
+    ↓
+Zod Validation
+    ↓
+A4 Renderer
+    ↓
+PDF
+```
+
+## The Single Architectural Principle
+
+> **AI generates and modifies structured JSON. AI does NOT generate the final HTML/CSS and
+> does NOT directly control rendering.**
+
+```
+             AI
+              ↓
+       Structured JSON
+              ↓
+          Zod Schema
+              ↓
+      Canonical Document
+              ↓
+      Deterministic Renderer
+              ↓
+          HTML + CSS
+              ↓
+       ┌──────┴──────┐
+       ↓             ↓
+    Browser        Playwright
+    Preview           ↓
+       │             PDF
+       └─────────────┘
+```
+
+**Document JSON is the source of truth** — not HTML, not React components. The renderer is
+deterministic: given the same valid Document JSON, it produces the same document.
 
 ## Stack
 
 | Layer      | Technology                                          |
 |------------|-----------------------------------------------------|
 | Frontend   | Next.js 15 (App Router), React, TypeScript, Tailwind|
-| Backend    | Next.js Server Actions / Route Handlers             |
-| Database   | Neon PostgreSQL via Prisma ORM                      |
+| Validation | Zod                                                  |
 | AI         | OpenRouter (configurable model) via `AIProvider`    |
-| Storage    | Vercel Blob                                         |
 | PDF        | Playwright/Chromium (HTML/CSS → PDF)                |
-| Deploy     | Vercel                                              |
+| Persistence| localStorage (no database)                          |
+| Deploy     | Vercel (env: `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`) |
 
-## Core Architectural Principle
-
-**AI does not control document layout during document generation.**
-
-- AI produces **structured data** (Template JSON, Data JSON).
-- The **template** controls layout.
-- The **renderer** controls final output.
-
-This separation is mandatory and protected at the AI boundary: `extractDocumentData`
-receives only the field schema — never element positions — and can never modify
-`templateSchema` during filling.
-
-## Data Flow
+## Project Structure
 
 ```
-                    WORKSPACE
-                        ↓
-                  BRAND SYSTEM
-                        ↓
-                TEMPLATE CREATION
-                  ↙           ↘
-         Upload Document     AI Prompt
-              ↓                ↓
-        AI Analysis           AI
-              ↘                ↙
-             TEMPLATE JSON
-                  ↓
-           VISUAL EDITOR
-                  ↓
-          SAVED TEMPLATE (draft)
-                  ↓
-          PUBLISH → TEMPLATE VERSION
-                  ↓
-        USER PROVIDES CONTEXT
-                  ↓
-                 AI (field schema only)
-                  ↓
-             DATA JSON
-                  ↓
-             VALIDATION
-                  ↓
-       RENDERER (Template + Data + rendererVersion)
-                  ↓
-            A4 PREVIEW
-                  ↓
-               PDF
+autodoc/
+├── src/
+│   ├── app/
+│   │   ├── page.tsx
+│   │   └── api/
+│   │       ├── ai/       # generate / edit route handlers
+│   │       └── pdf/      # PDF route handler
+│   ├── components/
+│   │   ├── editor/
+│   │   ├── document/
+│   │   └── ui/
+│   ├── domain/
+│   │   ├── template-schema.ts   # DocumentSchema Zod + types
+│   │   └── validation.ts        # JSON parse + validate helpers
+│   ├── server/
+│   │   ├── ai/
+│   │   │   ├── provider.ts      # AIProvider interface
+│   │   │   └── openrouter.ts    # OpenRouterProvider
+│   │   └── renderer/
+│   │       ├── renderer.ts      # Document JSON → HTML/CSS
+│   │       └── pdf.ts           # Playwright → PDF
+│   └── lib/
+├── public/
+├── docs/architecture.md
+└── package.json
 ```
 
-## Domain Model
+## Document Schema (JSON source of truth)
 
-```
-Template (logical)
-   └── draft schema (autosave) ──Publish──> TemplateVersion (immutable layout snapshot)
-        ├── templateSchema (canonical layout definition, Json, Zod-validated)
-        └── extractFields → TemplateField (queryable projection)
-Document
-   ├── templateVersionId (immutable reference)
-   ├── data (immutable data snapshot, Json, Zod-validated)
-   └── rendererVersion (reproducibility)
-```
+- Canonical document is `DocumentSchema` (Zod-validated), independent of React/DB.
+- A4, physical units (`mm`), deterministic rendering.
+- Element types: `heading`, `text`, `field`, `image`, `divider` (discriminated union,
+  extensible for tables/signatures/etc. later).
 
-**Conceptual equation:** `Template + Data + Renderer Version = Document`
-
-## AI Provider Abstraction
-
-```
-AIProvider
-   └── OpenRouterProvider
-        └── configurable model
-```
-
-Provider selection (`AI_PROVIDER`) and model selection (`OPENROUTER_MODEL`) are separate.
+## AI Provider
 
 ```ts
 interface AIProvider {
-  generateTemplate(prompt: string): Promise<TemplateSchema>;
-  analyzeDocument(pdfText, geometry, images): Promise<TemplateSchema>;
-  extractDocumentData(context: string, schema: TemplateSchema): Promise<ExtractionResult>;
+  generateDocument(prompt: string): Promise<DocumentSchema>;
+  editDocument(document: DocumentSchema, instruction: string): Promise<DocumentSchema>;
 }
 ```
 
-`ExtractionResult` is explicit:
-```ts
-type ExtractionResult =
-  | { status: "complete"; data: DocumentData }
-  | { status: "incomplete"; data: DocumentData; missingFields: string[] };
-```
+`OpenRouterProvider` implements it. Model configurable via `OPENROUTER_MODEL` so multiple
+models can be tested without changing the application. API key stays server-side, never
+logged, never in the client bundle.
 
-## Renderer
+## Editing Rules (enforced via prompt + validation)
 
-Deterministic compiler. Template JSON + Document Data + rendererVersion → print-safe
-HTML/CSS → A4 preview → PDF via Playwright/Chromium. Preview and PDF share rendering logic.
-AI never generates the final HTML.
+AI must: modify only what is requested; preserve all unrelated content, element IDs,
+positions, typography, page config, and field keys; never invent facts; never remove content
+unless asked; never change structure unnecessarily. **If an edit fails Zod validation, the
+previous valid document is preserved.**
+
+## Renderer & PDF
+
+`renderer.ts` converts Document JSON → print-safe HTML/CSS (A4, `@page` margins). `pdf.ts`
+wraps Playwright/Chromium. Preview and PDF share the same rendering logic. AI never produces
+HTML.
 
 ## Security
 
-- No API keys to frontend; no hardcoded secrets; never log secrets.
-- Every AI response validated by Zod before use.
-- Sanitize rendered content; AI output is untrusted input.
+- OpenRouter key server-side only; never in client bundles; never logged.
+- Every AI response parsed and Zod-validated; AI output treated as untrusted.
+- Sanitize rendered content; no arbitrary scripts from generated documents.
+- Preserve the last valid document if AI output is invalid.
 
-## Boundaries / Conventions
+## Out of Scope (V1)
 
-- Business logic lives in `src/server/` services, not in handlers/controllers.
-- Shared template schema types + validation live in `src/domain/`.
-- Single Next.js app, domain-organized. See repo layout in the design spec.
+Neon/Prisma/PostgreSQL, auth, user accounts, workspaces, brand management, Vercel Blob,
+billing, MCP, public API, template marketplace, team permissions, collaboration, email
+automation, webhooks, analytics, admin dashboard, TemplateVersion/TemplateField, complex PDF
+import, enterprise features.
+
+## Definition of Done
+
+The loop below works end-to-end; the most important criterion is that AutoDoc **reliably
+maintains a structured document across repeated AI edits without corrupting it or changing
+things the user didn't ask to change.**
