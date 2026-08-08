@@ -1,4 +1,6 @@
 import type { DocumentSchema } from "@/domain/schema";
+import { GeminiProvider } from "./gemini";
+import { OpenRouterProvider } from "./openrouter";
 
 export interface AIProvider {
   generateDocument(prompt: string): Promise<DocumentSchema>;
@@ -6,11 +8,13 @@ export interface AIProvider {
 }
 
 export function makeProvider(): AIProvider {
-  const provider = process.env.AI_PROVIDER ?? "openrouter";
-  if (provider === "openrouter") {
-    // lazy require to avoid bundling issues
-    const { OpenRouterProvider } = require("./openrouter");
-    return new OpenRouterProvider();
+  const provider = process.env.AI_PROVIDER ?? "gemini";
+  switch (provider) {
+    case "gemini":
+      return new GeminiProvider();
+    case "openrouter":
+      return new OpenRouterProvider();
+    default:
+      throw new Error(`Unknown AI_PROVIDER: ${provider}`);
   }
-  throw new Error(`Unknown AI_PROVIDER: ${provider}`);
 }

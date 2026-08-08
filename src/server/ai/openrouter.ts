@@ -1,5 +1,5 @@
 import { getServerEnv } from "@/lib/env";
-import { parseDocument, parseJson } from "@/domain/validation";
+import { parseJson } from "@/domain/validation";
 import type { DocumentSchema } from "@/domain/schema";
 import type { AIProvider } from "./provider";
 

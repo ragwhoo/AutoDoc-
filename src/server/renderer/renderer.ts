@@ -98,7 +98,7 @@ export function demoDocument(): DocumentSchema {
       margins: { top: 20, right: 20, bottom: 20, left: 20, unit: "mm" },
     },
     theme: { fontFamily: "Inter", primaryColor: "#111111", secondaryColor: "#666666" },
-    header: { enabled: false },
+    header: { enabled: false, pageNumbers: false },
     footer: { enabled: false, pageNumbers: false },
     elements: [
       {
