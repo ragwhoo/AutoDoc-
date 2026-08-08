@@ -1,0 +1,113 @@
+import { z } from "zod";
+
+export const PositionSchema = z.object({
+  x: z.number(),
+  y: z.number(),
+  unit: z.enum(["mm"]).default("mm"),
+});
+export type Position = z.infer<typeof PositionSchema>;
+
+const StyleSchema = z
+  .object({
+    fontSize: z.number().optional(),
+    fontWeight: z.number().optional(),
+    fontFamily: z.string().optional(),
+    color: z.string().optional(),
+    align: z.enum(["left", "center", "right"]).optional(),
+    width: z.number().optional(),
+    height: z.number().optional(),
+    opacity: z.number().min(0).max(1).optional(),
+  })
+  .passthrough();
+
+const baseStyle = { position: PositionSchema, style: StyleSchema.optional() };
+
+export const HeadingElement = z.object({
+  id: z.string().min(1),
+  type: z.literal("heading"),
+  content: z.string(),
+  ...baseStyle,
+});
+
+export const TextElement = z.object({
+  id: z.string().min(1),
+  type: z.literal("text"),
+  content: z.string(),
+  ...baseStyle,
+});
+
+export const FieldElement = z.object({
+  id: z.string().min(1),
+  type: z.literal("field"),
+  label: z.string(),
+  key: z.string(),
+  value: z.string().optional(),
+  ...baseStyle,
+});
+
+export const ImageElement = z.object({
+  id: z.string().min(1),
+  type: z.literal("image"),
+  src: z.string(),
+  alt: z.string().optional(),
+  ...baseStyle,
+});
+
+export const DividerElement = z.object({
+  id: z.string().min(1),
+  type: z.literal("divider"),
+  ...baseStyle,
+});
+
+export const ElementSchema = z.discriminatedUnion("type", [
+  HeadingElement,
+  TextElement,
+  FieldElement,
+  ImageElement,
+  DividerElement,
+]);
+export type Element = z.infer<typeof ElementSchema>;
+
+export const MarginsSchema = z.object({
+  top: z.number(),
+  right: z.number(),
+  bottom: z.number(),
+  left: z.number(),
+  unit: z.enum(["mm"]).default("mm"),
+});
+export type Margins = z.infer<typeof MarginsSchema>;
+
+export const PageSchema = z.object({
+  size: z.literal("A4"),
+  orientation: z.enum(["portrait", "landscape"]).default("portrait"),
+  margins: MarginsSchema.default({
+    top: 20,
+    right: 20,
+    bottom: 20,
+    left: 20,
+    unit: "mm",
+  }),
+});
+export type PageConfig = z.infer<typeof PageSchema>;
+
+export const ThemeSchema = z.object({
+  fontFamily: z.string().default("Inter"),
+  primaryColor: z.string().default("#111111"),
+  secondaryColor: z.string().default("#666666"),
+});
+export type Theme = z.infer<typeof ThemeSchema>;
+
+export const HeaderFooterSchema = z.object({
+  enabled: z.boolean().default(false),
+  pageNumbers: z.boolean().default(false),
+});
+
+export const DocumentSchema = z.object({
+  version: z.number().default(1),
+  page: PageSchema,
+  theme: ThemeSchema,
+  header: HeaderFooterSchema,
+  footer: HeaderFooterSchema,
+  elements: z.array(ElementSchema),
+});
+export type DocumentSchema = z.infer<typeof DocumentSchema>;
