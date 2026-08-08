@@ -3,35 +3,160 @@ import { parseJson } from "@/domain/validation";
 import type { DocumentSchema } from "@/domain/schema";
 import type { AIProvider } from "./provider";
 
-const EXAMPLE = `EXAMPLE of the exact document JSON shape you MUST return (top-level keys: version, page, theme, header, footer, elements):
-{
-  "version": 1,
-  "page": {
-    "size": "A4",
-    "orientation": "portrait",
-    "margins": { "top": 20, "right": 20, "bottom": 20, "left": 20, "unit": "mm" }
-  },
-  "theme": { "fontFamily": "Inter", "primaryColor": "#111111", "secondaryColor": "#666666" },
-  "header": { "enabled": false, "pageNumbers": false },
-  "footer": { "enabled": false, "pageNumbers": false },
-  "elements": [
-    { "id": "title", "type": "heading", "content": "Welcome to Acme", "position": { "x": 20, "y": 30, "unit": "mm" }, "style": { "fontSize": 24, "fontWeight": 700 } },
-    { "id": "body", "type": "text", "content": "Some paragraph text here.", "position": { "x": 20, "y": 60, "unit": "mm" }, "style": { "fontSize": 12 } }
-  ]
-}`;
-
 const SYSTEM_PROMPT = `You are AutoDoc, a document engine.
-You produce and edit structured documents ONLY, as raw JSON.
+You produce and edit structured documents ONLY, as raw JSON conforming to the provided schema.
 RULES:
-- "unit" MUST always be "mm" for every position and margin. NEVER use "px".
-- font size values are plain NUMBERS (e.g. 24), NOT strings like "24px".
-- fontWeight is a NUMBER (400, 700, ...), never "bold".
-- Do NOT wrap the result in an envelope object like {document: ...}. Return the document object directly with top-level keys version, page, theme, header, footer, elements.
-- field elements have label, key, and optional value (in addition to position/style).
-- image elements have src and optional alt.
-- Respond with ONLY the JSON document. No markdown fences, no commentary, no HTML, no CSS.
+- "unit" MUST always be "mm".
+- font sizes are plain NUMBERS, not strings.
+- Return the document object directly (top-level keys: version, page, theme, header, footer, elements). Do NOT wrap it in an envelope.
+- No markdown fences, no commentary, no HTML, no CSS.`;
 
-${EXAMPLE}`;
+// Gemini structured-output schema (OpenAPI subset). Do NOT use additionalProperties.
+const STYLE_SCHEMA = {
+  type: "object",
+  properties: {
+    fontSize: { type: "number" },
+    fontWeight: { type: "number" },
+    fontFamily: { type: "string" },
+    color: { type: "string" },
+    align: { type: "string", enum: ["left", "center", "right"] },
+    width: { type: "number" },
+    height: { type: "number" },
+    opacity: { type: "number" },
+  },
+};
+
+const POSITION_SCHEMA = {
+  type: "object",
+  properties: {
+    x: { type: "number" },
+    y: { type: "number" },
+    unit: { type: "string", enum: ["mm"] },
+  },
+  required: ["x", "y", "unit"],
+};
+
+const HEADING_SCHEMA = {
+  type: "object",
+  properties: {
+    id: { type: "string" },
+    type: { type: "string", enum: ["heading"] },
+    content: { type: "string" },
+    position: POSITION_SCHEMA,
+    style: STYLE_SCHEMA,
+  },
+  required: ["id", "type", "content", "position"],
+};
+
+const TEXT_SCHEMA = {
+  type: "object",
+  properties: {
+    id: { type: "string" },
+    type: { type: "string", enum: ["text"] },
+    content: { type: "string" },
+    position: POSITION_SCHEMA,
+    style: STYLE_SCHEMA,
+  },
+  required: ["id", "type", "content", "position"],
+};
+
+const FIELD_SCHEMA = {
+  type: "object",
+  properties: {
+    id: { type: "string" },
+    type: { type: "string", enum: ["field"] },
+    label: { type: "string" },
+    key: { type: "string" },
+    value: { type: "string" },
+    position: POSITION_SCHEMA,
+    style: STYLE_SCHEMA,
+  },
+  required: ["id", "type", "label", "key", "position"],
+};
+
+const IMAGE_SCHEMA = {
+  type: "object",
+  properties: {
+    id: { type: "string" },
+    type: { type: "string", enum: ["image"] },
+    src: { type: "string" },
+    alt: { type: "string" },
+    position: POSITION_SCHEMA,
+    style: STYLE_SCHEMA,
+  },
+  required: ["id", "type", "src", "position"],
+};
+
+const DIVIDER_SCHEMA = {
+  type: "object",
+  properties: {
+    id: { type: "string" },
+    type: { type: "string", enum: ["divider"] },
+    position: POSITION_SCHEMA,
+    style: STYLE_SCHEMA,
+  },
+  required: ["id", "type", "position"],
+};
+
+const ELEMENT_SCHEMA = {
+  anyOf: [HEADING_SCHEMA, TEXT_SCHEMA, FIELD_SCHEMA, IMAGE_SCHEMA, DIVIDER_SCHEMA],
+};
+
+const RESPONSE_SCHEMA = {
+  type: "object",
+  properties: {
+    version: { type: "number" },
+    page: {
+      type: "object",
+      properties: {
+        size: { type: "string", enum: ["A4"] },
+        orientation: { type: "string", enum: ["portrait", "landscape"] },
+        margins: {
+          type: "object",
+          properties: {
+            top: { type: "number" },
+            right: { type: "number" },
+            bottom: { type: "number" },
+            left: { type: "number" },
+            unit: { type: "string", enum: ["mm"] },
+          },
+          required: ["top", "right", "bottom", "left", "unit"],
+        },
+      },
+      required: ["size", "orientation", "margins"],
+    },
+    theme: {
+      type: "object",
+      properties: {
+        fontFamily: { type: "string" },
+        primaryColor: { type: "string" },
+        secondaryColor: { type: "string" },
+      },
+      required: ["fontFamily", "primaryColor", "secondaryColor"],
+    },
+    header: {
+      type: "object",
+      properties: {
+        enabled: { type: "boolean" },
+        pageNumbers: { type: "boolean" },
+      },
+      required: ["enabled", "pageNumbers"],
+    },
+    footer: {
+      type: "object",
+      properties: {
+        enabled: { type: "boolean" },
+        pageNumbers: { type: "boolean" },
+      },
+      required: ["enabled", "pageNumbers"],
+    },
+    elements: {
+      type: "array",
+      items: ELEMENT_SCHEMA,
+    },
+  },
+  required: ["version", "page", "theme", "header", "footer", "elements"],
+};
 
 interface GeminiResponse {
   candidates?: {
@@ -53,15 +178,12 @@ export class GeminiProvider implements AIProvider {
       systemInstruction: { parts: [{ text: system }] },
       contents: [
         {
-          parts: [
-            {
-              text: `${user}\n\nRespond with ONLY the JSON document.`,
-            },
-          ],
+          parts: [{ text: `${user}\n\nRespond with ONLY the JSON document.` }],
         },
       ],
       generationConfig: {
         responseMimeType: "application/json",
+        responseSchema: RESPONSE_SCHEMA,
       },
     };
 
@@ -81,15 +203,17 @@ export class GeminiProvider implements AIProvider {
     if (typeof raw !== "string" || raw.length === 0) {
       throw new Error("Gemini returned no content.");
     }
-    const cleaned = raw.replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim();
-    const validated = parseJson(cleaned);
+    const validated = parseJson(raw);
     if (validated.ok) return validated.data;
     if (attempts > 0) return this.callModel(system, user, attempts - 1);
     throw new Error(`AI returned invalid document: ${validated.errors.join("; ")}`);
   }
 
   async generateDocument(prompt: string): Promise<DocumentSchema> {
-    return this.callModel(SYSTEM_PROMPT, `Create a document. Prompt:\n\n${prompt}`);
+    return this.callModel(
+      SYSTEM_PROMPT,
+      `Create a document. Use only the element types heading, text, field, image, divider. Prompt:\n\n${prompt}`
+    );
   }
 
   async editDocument(

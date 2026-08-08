@@ -11,8 +11,10 @@ import { ComponentsPanel } from "./ComponentsPanel";
 import { PropertiesPanel } from "./PropertiesPanel";
 import { AiPanel } from "./AiPanel";
 import { JsonPanel } from "./JsonPanel";
+import { GeneratePanel } from "./GeneratePanel";
 
 type View = "visual" | "json";
+type Mode = "editor" | "generate";
 
 export default function EditorApp() {
   const [doc, setDoc] = useState<DocumentSchema>(() => {
@@ -23,6 +25,7 @@ export default function EditorApp() {
     }
     return demoDocument();
   });
+  const [mode, setMode] = useState<Mode>("editor");
   const [history, setHistory] = useState<DocumentSchema[]>([]);
   const [future, setFuture] = useState<DocumentSchema[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -106,6 +109,20 @@ export default function EditorApp() {
     }
   }, [doc]);
 
+  const resetTo = useCallback(
+    (next: DocumentSchema) => {
+      historyRef.current = [];
+      futureRef.current = [];
+      setHistory([]);
+      setFuture([]);
+      setSelectedId(null);
+      setView("visual");
+      setDoc(next);
+      setMode("editor");
+    },
+    []
+  );
+
   return (
     <div className="h-screen flex flex-col bg-neutral-100">
       <Toolbar
@@ -113,43 +130,57 @@ export default function EditorApp() {
         canRedo={future.length > 0}
         onUndo={undo}
         onRedo={redo}
+        onNewFromAi={() => setMode("generate")}
+        onNewBlank={() => resetTo(demoDocument())}
         view={view}
         onViewChange={setView}
         onExportPdf={exportPdf}
       />
-      <div className="flex flex-1 overflow-hidden">
-        <ComponentsPanel
-          onAdd={(el) => updateDoc({ ...doc, elements: [...doc.elements, el] })}
+      {mode === "generate" ? (
+        <GeneratePanel
+          onGenerated={resetTo}
+          onCancel={() => setMode("editor")}
         />
-        <div className="flex-1 overflow-hidden">
-          {view === "visual" ? (
-            <A4Canvas>
-              {doc.elements.map((el) => (
-                <div
-                  key={el.id}
-                  onClick={() => setSelectedId(el.id)}
-                  className={selectedId === el.id ? "ring-2 ring-neutral-400" : ""}
-                >
-                  <ElementView el={el} />
-                </div>
-              ))}
-            </A4Canvas>
-          ) : (
-            <JsonPanel document={doc} />
-          )}
-        </div>
-        <PropertiesPanel
-          element={selected}
-          onChange={(el) =>
-            updateDoc({ ...doc, elements: doc.elements.map((e) => (e.id === el.id ? el : e)) })
-          }
-          onDelete={(id) => {
-            if (selectedId === id) setSelectedId(null);
-            updateDoc({ ...doc, elements: doc.elements.filter((e) => e.id !== id) });
-          }}
-        />
-      </div>
-      <AiPanel document={doc} onApplied={updateDoc} onError={setError} />
+      ) : (
+        <>
+          <div className="flex flex-1 overflow-hidden">
+            <ComponentsPanel
+              onAdd={(el) => updateDoc({ ...doc, elements: [...doc.elements, el] })}
+            />
+            <div className="flex-1 overflow-hidden">
+              {view === "visual" ? (
+                <A4Canvas>
+                  {doc.elements.map((el) => (
+                    <div
+                      key={el.id}
+                      onClick={() => setSelectedId(el.id)}
+                      className={selectedId === el.id ? "ring-2 ring-neutral-400" : ""}
+                    >
+                      <ElementView el={el} />
+                    </div>
+                  ))}
+                </A4Canvas>
+              ) : (
+                <JsonPanel document={doc} />
+              )}
+            </div>
+            <PropertiesPanel
+              element={selected}
+              onChange={(el) =>
+                updateDoc({
+                  ...doc,
+                  elements: doc.elements.map((e) => (e.id === el.id ? el : e)),
+                })
+              }
+              onDelete={(id) => {
+                if (selectedId === id) setSelectedId(null);
+                updateDoc({ ...doc, elements: doc.elements.filter((e) => e.id !== id) });
+              }}
+            />
+          </div>
+          <AiPanel document={doc} onApplied={updateDoc} onError={setError} />
+        </>
+      )}
       {error && (
         <div className="fixed bottom-4 right-4 bg-red-600 text-white text-sm px-4 py-2 rounded-md shadow-lg">
           {error}
