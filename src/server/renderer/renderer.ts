@@ -63,8 +63,10 @@ function renderElement(el: Element): string {
         .join("");
       return `<table data-el="${esc(el.id)}" style="${style};border-collapse:collapse;margin:1mm 0;width:100%;"><thead>${
         el.rows[0] ? `<tr>${el.rows[0].map((c) => `<th style="border:1px solid #999;padding:1.5mm 2mm;text-align:left;background:#f3f3f3;">${esc(c)}</th>`).join("")}</tr>` : ""
-      }</thead><tbody>${el.rows.slice(1).map((r) => `<tr>${r.map((c) => `<td style="border:1px solid #999;padding:1.5mm 2mm;text-align:left;vertical-align:top;">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      }</thead><tbody>${el.rows.slice(1).map((r) => `<tr>${r.map((c) => `<td style="border:1px solid #999;padding:1.5mm 2mm;text-align:left;vertical-align:top;">${esc(c)}</td>`).join("")}</tr>`).join("")      }</tbody></table>`;
     }
+    case "pageBreak":
+      return `<div data-el="${esc(el.id)}" style="break-before:page;"></div>`;
   }
 }
 
