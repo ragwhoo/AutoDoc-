@@ -237,9 +237,12 @@ export function PropertiesPanel({
             <input
               type="number"
               className="border border-neutral-300 rounded p-1"
-              value={element.position.x}
+              value={element.position?.x ?? 0}
               onChange={(e) =>
-                onChange({ ...element, position: { ...element.position, x: Number(e.target.value) } })
+                onChange({
+                  ...element,
+                  position: { ...(element.position ?? { x: 0, y: 0, unit: "mm" as const }), x: Number(e.target.value) },
+                })
               }
             />
           </label>
@@ -248,9 +251,12 @@ export function PropertiesPanel({
             <input
               type="number"
               className="border border-neutral-300 rounded p-1"
-              value={element.position.y}
+              value={element.position?.y ?? 0}
               onChange={(e) =>
-                onChange({ ...element, position: { ...element.position, y: Number(e.target.value) } })
+                onChange({
+                  ...element,
+                  position: { ...(element.position ?? { x: 0, y: 0, unit: "mm" as const }), y: Number(e.target.value) },
+                })
               }
             />
           </label>

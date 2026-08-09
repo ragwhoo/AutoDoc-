@@ -20,7 +20,7 @@ const StyleSchema = z
   })
   .passthrough();
 
-const baseStyle = { position: PositionSchema, style: StyleSchema.optional() };
+const baseStyle = { position: PositionSchema.optional(), style: StyleSchema.optional() };
 
 export const HeadingElement = z.object({
   id: z.string().min(1),
