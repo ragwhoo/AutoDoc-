@@ -81,14 +81,24 @@ sections, headings for titles, text for prose, bulletList for lists, table for
 row/column data (first row is the header).`;
 
 export async function importPdf(buffer: Uint8Array | ArrayBuffer): Promise<DocumentSchema> {
-  const pages = await extractPagesFromPdf(buffer);
-  const totalChars = pages.reduce((n, p) => n + p.text.length, 0);
+  const allPages = await extractPagesFromPdf(buffer);
+  const totalChars = allPages.reduce((n, p) => n + p.text.length, 0);
   if (totalChars < MIN_TEXT_CHARS) {
     throw new Error(
       "This appears to be a scanned or image-only PDF. OCR is not supported yet."
     );
   }
-  const truncated = totalChars > MAX_TEXT_CHARS;
+
+  // Page-aware cap: keep whole pages until the char budget is exhausted.
+  let pages: PdfPage[] = [];
+  let used = 0;
+  for (const p of allPages) {
+    if (used + p.text.length > MAX_TEXT_CHARS && pages.length > 0) break;
+    pages.push(p);
+    used += p.text.length;
+  }
+  const truncated = allPages.length > pages.length;
+
   const prompt = buildImportPrompt(pages, truncated);
   const doc = await makeProvider().importDocument(prompt);
   const validated = parseDocument(doc);
