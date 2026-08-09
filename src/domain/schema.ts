@@ -59,14 +59,50 @@ export const DividerElement = z.object({
   ...baseStyle,
 });
 
+export const BulletListElement = z.object({
+  id: z.string().min(1),
+  type: z.literal("bulletList"),
+  items: z.array(z.string()),
+  ...baseStyle,
+});
+
+export const TableElement = z.object({
+  id: z.string().min(1),
+  type: z.literal("table"),
+  rows: z.array(z.array(z.string())),
+  ...baseStyle,
+});
+
 export const ElementSchema = z.discriminatedUnion("type", [
   HeadingElement,
   TextElement,
   FieldElement,
   ImageElement,
   DividerElement,
+  BulletListElement,
+  TableElement,
 ]);
 export type Element = z.infer<typeof ElementSchema>;
+
+export const SectionElement = z.object({
+  id: z.string().min(1),
+  type: z.literal("section"),
+  title: z.string(),
+  children: z.array(ElementSchema),
+});
+export type SectionElement = z.infer<typeof SectionElement>;
+
+export const DocumentElementSchema = z.discriminatedUnion("type", [
+  HeadingElement,
+  TextElement,
+  FieldElement,
+  ImageElement,
+  DividerElement,
+  BulletListElement,
+  TableElement,
+  SectionElement,
+]);
+export type DocumentElement = z.infer<typeof DocumentElementSchema>;
 
 export const MarginsSchema = z.object({
   top: z.number(),
@@ -102,12 +138,25 @@ export const HeaderFooterSchema = z.object({
   pageNumbers: z.boolean().default(false),
 });
 
+export const LogoConfigSchema = z.object({
+  src: z.string(),
+  align: z.enum(["left", "right"]).default("left"),
+  width: z.number().optional(),
+  x: z.number().optional(),
+  y: z.number().optional(),
+});
+
+export const HeaderSchema = HeaderFooterSchema.extend({
+  logo: LogoConfigSchema.nullable().optional(),
+});
+export type HeaderConfig = z.infer<typeof HeaderSchema>;
+
 export const DocumentSchema = z.object({
   version: z.number().default(1),
   page: PageSchema,
   theme: ThemeSchema,
-  header: HeaderFooterSchema,
+  header: HeaderSchema,
   footer: HeaderFooterSchema,
-  elements: z.array(ElementSchema),
+  elements: z.array(DocumentElementSchema),
 });
 export type DocumentSchema = z.infer<typeof DocumentSchema>;

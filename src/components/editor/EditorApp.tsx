@@ -3,9 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DocumentSchema } from "@/domain/schema";
 import { parseDocument } from "@/domain/validation";
 import { demoDocument } from "@/server/renderer/renderer";
-import { loadStored, saveStored } from "@/lib/storage";
+import { loadStored, saveStored, loadPresets, savePreset, deletePreset, type Preset } from "@/lib/storage";
 import { A4Canvas } from "@/components/document/A4Canvas";
-import { ElementView } from "@/components/document/ElementView";
+import { DocumentElementView } from "@/components/document/DocumentElementView";
 import { Toolbar } from "./Toolbar";
 import { ComponentsPanel } from "./ComponentsPanel";
 import { PropertiesPanel } from "./PropertiesPanel";
@@ -17,20 +17,31 @@ type View = "visual" | "json";
 type Mode = "editor" | "generate";
 
 export default function EditorApp() {
-  const [doc, setDoc] = useState<DocumentSchema>(() => {
-    const stored = loadStored();
-    if (stored) {
-      const parsed = parseDocument(stored.document);
-      if (parsed.ok) return parsed.data;
-    }
-    return demoDocument();
-  });
+  const [doc, setDoc] = useState<DocumentSchema>(() => demoDocument());
+  const [hydrated, setHydrated] = useState(false);
   const [mode, setMode] = useState<Mode>("editor");
   const [history, setHistory] = useState<DocumentSchema[]>([]);
   const [future, setFuture] = useState<DocumentSchema[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<View>("visual");
   const [error, setError] = useState<string | null>(null);
+  const [presets, setPresets] = useState<Preset[]>([]);
+
+  useEffect(() => {
+    setPresets(loadPresets());
+  }, []);
+
+  // Load persisted document only after hydration to avoid SSR mismatch.
+  useEffect(() => {
+    const stored = loadStored();
+    if (stored) {
+      const parsed = parseDocument(stored.document);
+      if (parsed.ok) {
+        setDoc(parsed.data);
+      }
+    }
+    setHydrated(true);
+  }, []);
 
   const docRef = useRef(doc);
   useEffect(() => {
@@ -40,8 +51,8 @@ export default function EditorApp() {
   const futureRef = useRef<DocumentSchema[]>([]);
 
   useEffect(() => {
-    saveStored(doc);
-  }, [doc]);
+    if (hydrated) saveStored(doc);
+  }, [doc, hydrated]);
 
   const pushHistory = useCallback((prev: DocumentSchema) => {
     historyRef.current = [...historyRef.current, prev];
@@ -123,6 +134,22 @@ export default function EditorApp() {
     []
   );
 
+  const handleSavePreset = useCallback(() => {
+    const name = window.prompt("Preset name:", "Untitled");
+    if (!name) return;
+    const preset = savePreset(name, docRef.current);
+    setPresets((p) => [preset, ...p]);
+  }, []);
+
+  const handleLoadPreset = useCallback((id: string) => {
+    const preset = loadPresets().find((p) => p.id === id);
+    if (preset) resetTo(preset.document);
+  }, [resetTo]);
+
+  const handleDeletePreset = useCallback((id: string) => {
+    setPresets(deletePreset(id));
+  }, []);
+
   return (
     <div className="h-screen flex flex-col bg-neutral-100">
       <Toolbar
@@ -135,6 +162,10 @@ export default function EditorApp() {
         view={view}
         onViewChange={setView}
         onExportPdf={exportPdf}
+        presets={presets}
+        onSavePreset={handleSavePreset}
+        onLoadPreset={handleLoadPreset}
+        onDeletePreset={handleDeletePreset}
       />
       {mode === "generate" ? (
         <GeneratePanel
@@ -149,14 +180,23 @@ export default function EditorApp() {
             />
             <div className="flex-1 overflow-hidden">
               {view === "visual" ? (
-                <A4Canvas>
+                <A4Canvas
+                  margins={doc.page.margins}
+                  logo={doc.header.enabled ? doc.header.logo : null}
+                  onLogoChange={(l) =>
+                    updateDoc({ ...doc, header: { ...doc.header, logo: l } })
+                  }
+                  onMarginsChange={(m) =>
+                    updateDoc({ ...doc, page: { ...doc.page, margins: { ...m, unit: "mm" } } })
+                  }
+                >
                   {doc.elements.map((el) => (
                     <div
                       key={el.id}
                       onClick={() => setSelectedId(el.id)}
                       className={selectedId === el.id ? "ring-2 ring-neutral-400" : ""}
                     >
-                      <ElementView el={el} />
+                      <DocumentElementView el={el} />
                     </div>
                   ))}
                 </A4Canvas>
@@ -176,6 +216,12 @@ export default function EditorApp() {
                 if (selectedId === id) setSelectedId(null);
                 updateDoc({ ...doc, elements: doc.elements.filter((e) => e.id !== id) });
               }}
+              margins={doc.page.margins}
+              onMarginsChange={(m) =>
+                updateDoc({ ...doc, page: { ...doc.page, margins: { ...m, unit: "mm" } } })
+              }
+              header={doc.header}
+              onHeaderChange={(h) => updateDoc({ ...doc, header: h })}
             />
           </div>
           <AiPanel document={doc} onApplied={updateDoc} onError={setError} />

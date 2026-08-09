@@ -1,13 +1,172 @@
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
-export function A4Canvas({ children }: { children: ReactNode }) {
+const PAGE_W = 210;
+const PAGE_H = 297;
+
+export type Margins = { top: number; right: number; bottom: number; left: number };
+
+type DragEdge = "top" | "right" | "bottom" | "left";
+
+export function A4Canvas({
+  children,
+  margins,
+  onMarginsChange,
+  logo,
+  onLogoChange,
+}: {
+  children: ReactNode;
+  margins: Margins;
+  onMarginsChange?: (m: Margins) => void;
+  logo?: { src: string; align: "left" | "right"; x?: number; y?: number; width?: number } | null;
+  onLogoChange?: (l: { src: string; align: "left" | "right"; x?: number; y?: number; width?: number }) => void;
+}) {
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState<DragEdge | null>(null);
+  const [logoDrag, setLogoDrag] = useState(false);
+
+  const interactive = typeof onMarginsChange === "function";
+
+  const clamp = (v: number) => Math.max(0, Math.min(100, v));
+
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!drag || !sheetRef.current) return;
+    const rect = sheetRef.current.getBoundingClientRect();
+    const mmPerPx = PAGE_W / rect.width;
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const mm = (m: number) => m * mmPerPx;
+    switch (drag) {
+      case "top":
+        onMarginsChange?.({ ...margins, top: clamp(mm(py)) });
+        break;
+      case "bottom":
+        onMarginsChange?.({ ...margins, bottom: clamp(mm(rect.height - py)) });
+        break;
+      case "left":
+        onMarginsChange?.({ ...margins, left: clamp(mm(px)) });
+        break;
+      case "right":
+        onMarginsChange?.({ ...margins, right: clamp(mm(rect.width - px)) });
+        break;
+    }
+  };
+
+  const onLogoPointerMove = (e: React.PointerEvent) => {
+    if (!logoDrag || !sheetRef.current || !logo) return;
+    const rect = sheetRef.current.getBoundingClientRect();
+    const mmPerPx = PAGE_W / rect.width;
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const lx = Math.max(0, Math.min(210 - (logo.width ?? 30), px * mmPerPx));
+    const ly = Math.max(0, Math.min(25, py * mmPerPx));
+    onLogoChange?.({ ...logo, x: lx, y: ly });
+  };
+
+  const edgeStyle = (edge: DragEdge): React.CSSProperties => {
+    const base: React.CSSProperties = { position: "absolute", zIndex: 10, pointerEvents: "auto" };
+    const active = drag === edge;
+    const color = active ? "#0ea5e9" : "rgba(14,165,233,0.35)";
+    switch (edge) {
+      case "top":
+        return { ...base, top: 0, left: 0, right: 0, height: `${margins.top}mm`, cursor: "ns-resize", backgroundColor: color };
+      case "bottom":
+        return { ...base, bottom: 0, left: 0, right: 0, height: `${margins.bottom}mm`, cursor: "ns-resize", backgroundColor: color };
+      case "left":
+        return { ...base, left: 0, top: 0, bottom: 0, width: `${margins.left}mm`, cursor: "ew-resize", backgroundColor: color };
+      case "right":
+        return { ...base, right: 0, top: 0, bottom: 0, width: `${margins.right}mm`, cursor: "ew-resize", backgroundColor: color };
+    }
+  };
+
+  const handlePos = (edge: DragEdge): React.CSSProperties => {
+    const common: React.CSSProperties = {
+      position: "absolute",
+      width: 12,
+      height: 12,
+      borderRadius: 2,
+      backgroundColor: "#0284c7",
+      boxShadow: "0 1px 3px rgba(0,0,0,0.4)",
+      zIndex: 11,
+      pointerEvents: "auto",
+      transform: "translate(-50%, -50%)",
+    };
+    switch (edge) {
+      case "top": return { ...common, top: `${margins.top}mm`, left: "50%" };
+      case "bottom": return { ...common, bottom: `${margins.bottom}mm`, left: "50%" };
+      case "left": return { ...common, left: `${margins.left}mm`, top: "50%" };
+      case "right": return { ...common, right: `${margins.right}mm`, top: "50%" };
+    }
+  };
+
+  const wrapDrag = (edge: DragEdge) => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      if (!interactive) return;
+      e.preventDefault();
+      (e.target as HTMLElement).setPointerCapture(e.pointerId);
+      setDrag(edge);
+    },
+    onPointerMove,
+    onPointerUp: () => setDrag(null),
+  });
+
   return (
-    <div className="bg-neutral-200 overflow-auto p-8 flex justify-center">
+    <div className="overflow-auto w-full h-full bg-neutral-200 p-8">
       <div
-        className="relative bg-white shadow-xl"
-        style={{ width: "210mm", minHeight: "297mm" }}
+        ref={sheetRef}
+        className="relative bg-white shadow-xl mx-auto"
+        style={{
+          width: `${PAGE_W}mm`,
+          minHeight: `${PAGE_H}mm`,
+          touchAction: "none",
+          padding: `${margins.top}mm ${margins.right}mm ${margins.bottom}mm ${margins.left}mm`,
+          fontFamily: "Inter, sans-serif",
+          fontSize: 12,
+          lineHeight: 1.5,
+          color: "#111111",
+        }}
       >
+        {logo ? (
+          <div
+            style={{
+              position: "absolute",
+              left: `${logo.x ?? (logo.align === "right" ? 210 - (logo.width ?? 30) - (margins.right ?? 20) : (margins.left ?? 20))}mm`,
+              top: `${logo.y ?? 2}mm`,
+              zIndex: 20,
+              cursor: "move",
+              touchAction: "none",
+            }}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              (e.target as HTMLElement).setPointerCapture(e.pointerId);
+              setLogoDrag(true);
+            }}
+            onPointerMove={onLogoPointerMove}
+            onPointerUp={() => setLogoDrag(false)}
+          >
+            <img src={logo.src} alt="logo" style={{ height: "12mm", width: "auto", maxWidth: "60mm", objectFit: "contain" }} />
+          </div>
+        ) : null}
         {children}
+        {interactive && (
+          <div className="absolute inset-0" style={{ pointerEvents: "none" }}>
+            {(["top", "right", "bottom", "left"] as DragEdge[]).map((edge) => (
+              <div key={edge}>
+                <div
+                  {...wrapDrag(edge)}
+                  style={edgeStyle(edge)}
+                  onPointerMove={onPointerMove}
+                />
+                <div style={handlePos(edge)}>
+                  <div
+                    {...wrapDrag(edge)}
+                    onPointerMove={onPointerMove}
+                    className="w-full h-full"
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

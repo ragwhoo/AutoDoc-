@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { parseDocument } from "@/domain/validation";
-import { renderDocument } from "@/server/renderer/renderer";
+import { renderDocument, renderHeaderTemplate, renderFooterTemplate } from "@/server/renderer/renderer";
 import { htmlToPdf } from "@/server/renderer/pdf";
 
 export async function POST(req: Request) {
@@ -11,7 +11,15 @@ export async function POST(req: Request) {
   }
   try {
     const html = renderDocument(doc.data);
-    const pdf = await htmlToPdf(html);
+    const headerTemplate = renderHeaderTemplate(doc.data);
+    const footerTemplate = renderFooterTemplate(doc.data);
+    const m = doc.data.page.margins;
+    const pdf = await htmlToPdf(html, {
+      headerTemplate,
+      footerTemplate,
+      headerHeight: `${m.top}mm`,
+      footerHeight: `${m.bottom}mm`,
+    });
     return new NextResponse(new Uint8Array(pdf), {
       headers: {
         "Content-Type": "application/pdf",

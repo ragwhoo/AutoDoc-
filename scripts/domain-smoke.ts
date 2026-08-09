@@ -27,6 +27,27 @@ const doc = {
       position: { x: 20, y: 80, unit: "mm" },
       style: { fontSize: 12 },
     },
+    {
+      id: "section-overview",
+      type: "section",
+      title: "Overview",
+      children: [
+        {
+          id: "overview-p1",
+          type: "text",
+          content: "A paragraph.",
+          position: { x: 20, y: 110, unit: "mm" },
+          style: { fontSize: 12 },
+        },
+        {
+          id: "overview-list",
+          type: "bulletList",
+          items: ["One", "Two"],
+          position: { x: 20, y: 130, unit: "mm" },
+          style: { fontSize: 12 },
+        },
+      ],
+    },
   ],
 };
 
@@ -36,5 +57,26 @@ console.assert(valid.ok === true, "valid doc should parse");
 const bad = { ...doc, elements: [{ id: "x", type: "nope" }] };
 const invalid = parseDocument(bad);
 console.assert(invalid.ok === false, "bad element should be rejected");
+
+const nested = {
+  ...doc,
+  elements: [
+    {
+      id: "s1",
+      type: "section",
+      title: "S",
+      children: [
+        {
+          id: "s2",
+          type: "section",
+          title: "Nested",
+          children: [],
+        },
+      ],
+    },
+  ],
+};
+const nestedRes = parseDocument(nested);
+console.assert(nestedRes.ok === false, "nested section should be rejected");
 
 console.log("domain-smoke OK");

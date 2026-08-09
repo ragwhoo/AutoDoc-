@@ -1,8 +1,15 @@
-import type { Element } from "@/domain/schema";
+import type { DocumentElement, Element } from "@/domain/schema";
 
-export function ComponentsPanel({ onAdd }: { onAdd: (el: Element) => void }) {
-  const add = (partial: Omit<Element, "id" | "position">) =>
+export function ComponentsPanel({ onAdd }: { onAdd: (el: DocumentElement) => void }) {
+  const addLeaf = (partial: Omit<Element, "id" | "position">) =>
     onAdd({ ...partial, id: crypto.randomUUID(), position: { x: 20, y: 60, unit: "mm" } } as Element);
+  const addSection = () =>
+    onAdd({
+      type: "section",
+      id: crypto.randomUUID(),
+      title: "New Section",
+      children: [],
+    });
   const items: {
     label: string;
     make: () => Omit<Element, "id" | "position">;
@@ -24,6 +31,25 @@ export function ComponentsPanel({ onAdd }: { onAdd: (el: Element) => void }) {
       make: () => ({ type: "image", src: "https://placehold.co/100x100", style: { width: 50, height: 50 } }),
     },
     { label: "Divider", make: () => ({ type: "divider" }) },
+    {
+      label: "Bullet List",
+      make: () => ({
+        type: "bulletList",
+        items: ["First item", "Second item", "Third item"],
+        style: { fontSize: 12 },
+      }),
+    },
+    {
+      label: "Table",
+      make: () => ({
+        type: "table",
+        rows: [
+          ["Column A", "Column B"],
+          ["Value 1", "Value 2"],
+        ],
+        style: { fontSize: 12 },
+      }),
+    },
   ];
   return (
     <aside className="w-48 border-r border-neutral-200 bg-white p-3 flex flex-col gap-2 overflow-auto">
@@ -33,12 +59,18 @@ export function ComponentsPanel({ onAdd }: { onAdd: (el: Element) => void }) {
       {items.map((it) => (
         <button
           key={it.label}
-          onClick={() => add(it.make())}
+          onClick={() => addLeaf(it.make())}
           className="text-left text-sm px-2 py-1.5 rounded-md border border-neutral-200 hover:bg-neutral-50"
         >
           {it.label}
         </button>
       ))}
+      <button
+        onClick={addSection}
+        className="text-left text-sm px-2 py-1.5 rounded-md border border-neutral-200 hover:bg-neutral-50"
+      >
+        Section
+      </button>
     </aside>
   );
 }

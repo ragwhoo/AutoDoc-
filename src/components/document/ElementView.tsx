@@ -1,38 +1,25 @@
 import type { Element } from "@/domain/schema";
 
 export function ElementView({ el }: { el: Element }) {
-  const mm = 3.7795;
-  const pos = {
-    position: "absolute",
-    left: `${el.position.x * mm}px`,
-    top: `${el.position.y * mm}px`,
-  } as const;
   switch (el.type) {
     case "heading":
       return (
-        <div
-          data-el={el.id}
-          style={{
-            ...pos,
-            fontWeight: el.style?.fontWeight,
-            fontSize: el.style?.fontSize,
-          }}
-        >
+        <h3 data-el={el.id} style={{ fontWeight: el.style?.fontWeight, fontSize: el.style?.fontSize, margin: "0 0 3mm" }}>
           {el.content}
-        </div>
+        </h3>
       );
     case "text":
       return (
-        <div data-el={el.id} style={{ ...pos, fontSize: el.style?.fontSize }}>
+        <p data-el={el.id} style={{ fontSize: el.style?.fontSize, margin: "0 0 3mm" }}>
           {el.content}
-        </div>
+        </p>
       );
     case "field": {
       const v = el.value ?? el.label;
       return (
-        <div data-el={el.id} data-key={el.key} style={{ ...pos, fontSize: el.style?.fontSize }}>
+        <p data-el={el.id} data-key={el.key} style={{ fontSize: el.style?.fontSize, margin: "0 0 3mm" }}>
           {v}
-        </div>
+        </p>
       );
     }
     case "image":
@@ -42,8 +29,9 @@ export function ElementView({ el }: { el: Element }) {
           src={el.src}
           alt={el.alt ?? ""}
           style={{
-            ...pos,
-            width: el.style?.width ? `${el.style.width * mm}px` : undefined,
+            width: el.style?.width ? `${el.style.width}mm` : "100%",
+            height: el.style?.height ? `${el.style.height}mm` : "auto",
+            maxWidth: "100%",
           }}
         />
       );
@@ -51,8 +39,52 @@ export function ElementView({ el }: { el: Element }) {
       return (
         <hr
           data-el={el.id}
-          style={{ ...pos, width: "100%", border: "0", borderTop: "1px solid #999" }}
+          style={{ width: "100%", border: "0", borderTop: "1px solid #999", margin: "2mm 0" }}
         />
+      );
+    case "bulletList":
+      return (
+        <ul
+          data-el={el.id}
+          style={{ margin: "1mm 0 3mm", paddingLeft: "6mm", fontSize: el.style?.fontSize, listStyle: "disc" }}
+        >
+          {el.items.map((item, i) => (
+            <li key={i}>{item}</li>
+          ))}
+        </ul>
+      );
+    case "table":
+      return (
+        <table
+          data-el={el.id}
+          style={{ width: "100%", borderCollapse: "collapse", fontSize: el.style?.fontSize, margin: "1mm 0 3mm" }}
+        >
+          <thead>
+            {el.rows[0] ? (
+              <tr>
+                {el.rows[0].map((cell, ci) => (
+                  <th
+                    key={ci}
+                    style={{ border: "1px solid #999", padding: "4px 8px", textAlign: "left", background: "#f3f3f3" }}
+                  >
+                    {cell}
+                  </th>
+                ))}
+              </tr>
+            ) : null}
+          </thead>
+          <tbody>
+            {el.rows.slice(1).map((row, ri) => (
+              <tr key={ri}>
+                {row.map((cell, ci) => (
+                  <td key={ci} style={{ border: "1px solid #999", padding: "4px 8px", textAlign: "left", verticalAlign: "top" }}>
+                    {cell}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       );
   }
 }

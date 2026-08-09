@@ -1,4 +1,4 @@
-import type { DocumentSchema, Element } from "@/domain/schema";
+import type { DocumentSchema, Element, DocumentElement } from "@/domain/schema";
 
 const MM = 3.7795; // px per mm
 
@@ -15,11 +15,8 @@ function toPx(mm: number): string {
   return `${(mm * MM).toFixed(2)}px`;
 }
 
-function positionStyle(pos: { x: number; y: number; unit: string }): string {
-  return `position:absolute;left:${toPx(pos.x)};top:${toPx(pos.y)};`;
-}
-
-function styleOf(el: Element): string {
+// Flow typography from an element's style. Position is ignored for flow content.
+function flowStyle(el: Element): string {
   const s = el.style ?? {};
   const parts: string[] = [];
   if (s.fontSize) parts.push(`font-size:${s.fontSize}px;`);
@@ -27,65 +24,126 @@ function styleOf(el: Element): string {
   if (s.fontFamily) parts.push(`font-family:'${esc(s.fontFamily)}',sans-serif;`);
   if (s.color) parts.push(`color:${esc(s.color)};`);
   if (s.align) parts.push(`text-align:${s.align};`);
-  if (s.width) parts.push(`width:${toPx(s.width)};`);
-  if (s.height) parts.push(`height:${toPx(s.height)};`);
   if (s.opacity != null) parts.push(`opacity:${s.opacity};`);
   return parts.join("");
 }
 
 function renderElement(el: Element): string {
-  const pos = positionStyle(el.position);
-  const style = styleOf(el);
+  const style = flowStyle(el);
   switch (el.type) {
     case "heading":
-      return `<div data-el="${esc(el.id)}" style="${pos}${style}">${esc(el.content)}</div>`;
+      return `<h3 data-el="${esc(el.id)}" style="${style}">${esc(el.content)}</h3>`;
     case "text":
-      return `<div data-el="${esc(el.id)}" style="${pos}${style}">${esc(el.content)}</div>`;
+      return `<p data-el="${esc(el.id)}" style="${style}">${esc(el.content)}</p>`;
     case "field": {
       const v = el.value !== undefined ? el.value : el.label;
-      return `<div data-el="${esc(el.id)}" data-key="${esc(el.key)}" style="${pos}${style}">${esc(v)}</div>`;
+      return `<p data-el="${esc(el.id)}" data-key="${esc(el.key)}" style="${style}">${esc(v)}</p>`;
     }
     case "image":
-      return `<img data-el="${esc(el.id)}" src="${esc(el.src)}" alt="${esc(el.alt ?? "")}" style="${pos}${style}" />`;
+      return `<img data-el="${esc(el.id)}" src="${esc(el.src)}" alt="${esc(el.alt ?? "")}" style="${style}" />`;
     case "divider":
-      return `<hr data-el="${esc(el.id)}" style="${pos}${style}border:0;border-top:1px solid #999;" />`;
+      return `<hr data-el="${esc(el.id)}" style="${style}border:0;border-top:1px solid #999;margin:2mm 0;" />`;
+    case "bulletList": {
+      const items = el.items.map((i) => `<li>${esc(i)}</li>`).join("");
+      return `<ul data-el="${esc(el.id)}" style="${style};margin:1mm 0;padding-left:6mm;list-style:disc;">${items}</ul>`;
+    }
+    case "table": {
+      const rows = el.rows
+        .map(
+          (r, ri) =>
+            `<tr>${r
+              .map(
+                (c) =>
+                  `<${ri === 0 ? "th" : "td"} style="border:1px solid #999;padding:1.5mm 2mm;text-align:left;vertical-align:top;">${esc(c)}</${
+                    ri === 0 ? "th" : "td"
+                  }>`
+              )
+              .join("")}</tr>`
+        )
+        .join("");
+      return `<table data-el="${esc(el.id)}" style="${style};border-collapse:collapse;margin:1mm 0;width:100%;"><thead>${
+        el.rows[0] ? `<tr>${el.rows[0].map((c) => `<th style="border:1px solid #999;padding:1.5mm 2mm;text-align:left;background:#f3f3f3;">${esc(c)}</th>`).join("")}</tr>` : ""
+      }</thead><tbody>${el.rows.slice(1).map((r) => `<tr>${r.map((c) => `<td style="border:1px solid #999;padding:1.5mm 2mm;text-align:left;vertical-align:top;">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    }
   }
+}
+
+function renderDocumentElement(el: DocumentElement): string {
+  if (el.type === "section") {
+    const children = el.children.map(renderElement).join("\n");
+    return `<section data-section="${esc(el.id)}"><h2 data-el="${esc(el.id)}-title" style="font-size:16px;font-weight:700;">${esc(el.title)}</h2>\n${children}</section>`;
+  }
+  return renderElement(el);
+}
+
+export function renderHeaderTemplate(doc: DocumentSchema): string {
+  const m = doc.page.margins;
+  const l = doc.header.logo;
+  if (!doc.header.enabled || !l) return '<div style="width:100%"></div>';
+  const lx = l.x ?? (l.align === "right" ? 210 - (l.width ?? 30) - m.right : m.left);
+  const ly = l.y ?? 2;
+  const w = l.width ? `width:${l.width}mm;` : "";
+  return `<div style="width:100%;height:${m.top}mm"><img src="${esc(l.src)}" alt="logo" style="position:absolute;left:${lx}mm;top:${ly}mm;height:12mm;width:auto;max-width:60mm;object-fit:contain;${w}" /></div>`;
+}
+
+export function renderFooterTemplate(doc: DocumentSchema): string {
+  if (!doc.footer.enabled) return '<div style="font-size:8px;width:100%"></div>';
+  const num = doc.footer.pageNumbers
+    ? '<span class="pageNumber"></span>'
+    : "";
+  return `<div style="font-size:8px;width:100%;text-align:center;">${num}</div>`;
 }
 
 export function renderDocument(doc: DocumentSchema): string {
   const p = doc.page;
   const m = p.margins;
-  const marginCss = `${toPx(m.top)} ${toPx(m.right)} ${toPx(m.bottom)} ${toPx(m.left)}`;
-  const elements = doc.elements.map(renderElement).join("\n");
-  const header = doc.header.enabled
-    ? `<div class="page-header"></div>`
-    : "";
-  const footer = doc.footer.enabled
-    ? `<div class="page-footer"><span class="page-count"></span></div>`
-    : "";
+  const elements = doc.elements.map(renderDocumentElement).join("\n");
 
   return `<!DOCTYPE html>
 <html><head>
 <meta charset="utf-8"/>
 <style>
-@page { size: A4; margin: 0; }
-* { box-sizing: border-box; }
-body { margin: 0; font-family: '${esc(doc.theme.fontFamily)}', sans-serif; color: ${esc(doc.theme.primaryColor)}; }
-.document-page {
-  width: 210mm; min-height: 297mm; position: relative;
-  padding: ${marginCss};
-  background: white;
+@page {
+  size: A4 portrait;
+  margin: ${m.top}mm ${m.right}mm ${m.bottom}mm ${m.left}mm;
 }
-.page-header { position: fixed; top: 0; left: 0; right: 0; height: 20mm; }
-.page-footer { position: fixed; bottom: 0; left: 0; right: 0; height: 20mm; text-align: center; }
-.page-footer .page-count::after { content: counter(page); }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: '${esc(doc.theme.fontFamily)}', sans-serif;
+  color: ${esc(doc.theme.primaryColor)};
+  font-size: 12px;
+  line-height: 1.5;
+}
+h1, h2, h3, p, ul, table, hr { margin: 0; }
+
+/* Sections establish semantic structure + spacing, not visual cards. */
+section { margin: 0 0 6mm 0; }
+section h2 { font-size: 16px; font-weight: 700; margin: 0 0 3mm 0; break-after: avoid; page-break-after: avoid; }
+
+/* Headings stay with following content when avoidable. */
+h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
+
+/* Paragraphs behave like real prose with sensible orphan/widow control. */
+p { margin: 0 0 3mm 0; orphans: 3; widows: 3; text-align: left; }
+h3 { margin: 2mm 0 1mm 0; }
+
+/* Lists flow naturally. */
+ul { margin: 1mm 0 3mm 0; padding-left: 6mm; }
+
+/* Divider consumes a little vertical space. */
+hr { margin: 2mm 0 2mm 0; }
+
+/* Tables flow, avoid splitting rows, repeat headers across pages. */
+table { width: 100%; border-collapse: collapse; margin: 1mm 0 3mm 0; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; page-break-inside: avoid; }
+
+/* Images flow; keep sizing from style but no arbitrary overlap. */
+img { max-width: 100%; height: auto; }
 </style>
 </head><body>
-<div class="document-page">
-${header}
 ${elements}
-${footer}
-</div>
 </body></html>`;
 }
 
@@ -105,23 +163,14 @@ export function demoDocument(): DocumentSchema {
         id: "title",
         type: "heading",
         content: "Employee Onboarding",
-        position: { x: 20, y: 30, unit: "mm" },
+        position: { x: 0, y: 0, unit: "mm" },
         style: { fontSize: 24, fontWeight: 700 },
-      },
-      {
-        id: "name",
-        type: "field",
-        label: "Employee Name",
-        key: "employee.name",
-        value: "John Doe",
-        position: { x: 20, y: 60, unit: "mm" },
-        style: { fontSize: 12 },
       },
       {
         id: "welcome",
         type: "text",
-        content: "Welcome to the team.",
-        position: { x: 20, y: 90, unit: "mm" },
+        content: "Welcome to the team. This paragraph introduces the onboarding program and what to expect in the coming days.",
+        position: { x: 0, y: 0, unit: "mm" },
         style: { fontSize: 12 },
       },
     ],

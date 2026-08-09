@@ -28,6 +28,30 @@ const doc = parseDocument({
       position: { x: 20, y: 80, unit: "mm" },
       style: { fontSize: 12 },
     },
+    {
+      id: "section-overview",
+      type: "section",
+      title: "Project Overview",
+      children: [
+        {
+          id: "overview-p1",
+          type: "text",
+          content: "This project delivers a new platform.",
+          position: { x: 20, y: 110, unit: "mm" },
+          style: { fontSize: 12 },
+        },
+        {
+          id: "overview-table",
+          type: "table",
+          rows: [
+            ["Phase", "Owner"],
+            ["Build", "Northstar"],
+          ],
+          position: { x: 20, y: 130, unit: "mm" },
+          style: { fontSize: 12 },
+        },
+      ],
+    },
   ],
 });
 
@@ -35,5 +59,11 @@ if (!doc.ok) throw new Error("setup doc invalid");
 const html = renderDocument(doc.data);
 console.assert(html.includes("Onboarding"), "should contain heading content");
 console.assert(html.includes("Rahul Kumar"), "should contain field value");
-console.assert(html.includes("210mm"), "should include A4 width");
+console.assert(html.includes("@page"), "should include print CSS @page rule");
+console.assert(html.includes("size: A4 portrait"), "should specify A4 size");
+console.assert(html.includes("Project Overview"), "should contain section title");
+console.assert(html.includes('data-section="section-overview"'), "should mark section container");
+console.assert(html.includes("<table"), "should render section child table");
+console.assert(html.includes("<h2"), "should render section title as heading");
+console.assert(html.includes("<p"), "should render text as paragraph");
 console.log("renderer-smoke OK");
