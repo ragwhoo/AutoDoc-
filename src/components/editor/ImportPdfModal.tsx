@@ -61,6 +61,7 @@ export function ImportPdfModal({
         </div>
         {mode === "file" ? (
           <input
+            key="file"
             type="file"
             accept="application/pdf,.pdf"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
@@ -68,6 +69,7 @@ export function ImportPdfModal({
           />
         ) : (
           <input
+            key="url"
             type="url"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
