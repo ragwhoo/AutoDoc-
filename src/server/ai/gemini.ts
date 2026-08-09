@@ -28,7 +28,8 @@ RULES:
    - divider
    - bulletList
    - table
-11. bulletList MUST contain an "items" array of strings.
+   - pageBreak
+ 11. bulletList MUST contain an "items" array of strings.
 12. table MUST contain a "rows" array of string arrays.
 13. The first table row MUST be the table header.
 
@@ -358,6 +359,15 @@ const DIVIDER_SCHEMA = {
   required: ["id", "type", "position"],
 };
 
+const PAGEBREAK_SCHEMA = {
+  type: "object",
+  properties: {
+    id: { type: "string" },
+    type: { type: "string", enum: ["pageBreak"] },
+  },
+  required: ["id", "type"],
+};
+
 const BULLETLIST_SCHEMA = {
   type: "object",
   properties: {
@@ -391,6 +401,7 @@ const LEAF_SCHEMA = {
     DIVIDER_SCHEMA,
     BULLETLIST_SCHEMA,
     TABLE_SCHEMA,
+    PAGEBREAK_SCHEMA,
   ],
 };
 
@@ -415,6 +426,7 @@ const ELEMENT_SCHEMA = {
     BULLETLIST_SCHEMA,
     TABLE_SCHEMA,
     SECTION_SCHEMA,
+    PAGEBREAK_SCHEMA,
   ],
 };
 
@@ -613,21 +625,6 @@ Source material and intent:\n\n${prompt}`
   }
 
   async importDocument(text: string): Promise<DocumentSchema> {
-    return this.callModel(
-      SYSTEM_PROMPT,
-      `Convert the following text extracted from a PDF into an AutoDoc document.
-
-Represent the source document's natural structure:
-- Major sections as "section" elements with their title in "title" and content in "children".
-- headings for titles and section headings.
-- text for prose paragraphs.
-- bulletList for list-based content.
-- table for row/column data (first row is the header).
-
-Preserve the source document's hierarchy and order. Do not force a specific number of sections; reflect what is actually present. Use a clean default theme and A4 portrait page.
-
-Extracted content:
-${text}`
-    );
+    return this.callModel(SYSTEM_PROMPT, text);
   }
 }
