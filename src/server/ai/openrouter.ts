@@ -6,7 +6,7 @@ import type { AIProvider } from "./provider";
 const SYSTEM_PROMPT = `You are AutoDoc, a document engine.
 You produce and edit structured documents ONLY.
 The document schema is a JSON object with: version (number), page (A4 portrait/landscape with mm margins), theme (fontFamily, primaryColor, secondaryColor), header/footer (enabled, pageNumbers), and elements (array).
-Element types: heading, text, field, image, divider.
+Element types: heading, text, field, image, divider, bulletList, table, section, pageBreak.
 Every element has an id, a type, position {x, y, unit:"mm"}, and optional style {fontSize, fontWeight, color, align, width, height}.
 field elements also have label, key, and optional value.
 Respond with ONLY the document JSON. No markdown, no commentary, no HTML, no CSS.`;
@@ -27,7 +27,7 @@ export class OpenRouterProvider implements AIProvider {
       },
       body: JSON.stringify({
         model,
-        max_tokens: 4000,
+        max_tokens: 8000,
         messages: [
           { role: "system", content: system },
           { role: "user", content: user },
@@ -77,9 +77,8 @@ Return the COMPLETE updated document JSON.`;
     return this.callModel(
       SYSTEM_PROMPT,
       `Convert the following text extracted from a PDF into an AutoDoc document.
-Represent the source document's natural structure: major sections as "section" elements, headings for titles, text for prose, bulletList for lists, table for row/column data (first row is the header). Preserve the source hierarchy and order; do not force a fixed number of sections. Use a clean default theme and A4 portrait page.
 
-Extracted content:\n${text}`
+${text}`
     );
   }
 }
