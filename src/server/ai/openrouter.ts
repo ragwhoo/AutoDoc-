@@ -27,7 +27,9 @@ export class OpenRouterProvider implements AIProvider {
       },
       body: JSON.stringify({
         model,
-        max_tokens: 8000,
+        max_tokens: Number(
+          process.env.OPENROUTER_IMPORT_MAX_TOKENS ?? 16384
+        ),
         messages: [
           { role: "system", content: system },
           { role: "user", content: user },
