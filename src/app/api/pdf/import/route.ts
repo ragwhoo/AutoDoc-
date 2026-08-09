@@ -48,8 +48,16 @@ export async function POST(req: Request) {
       );
     }
 
-    const document = await importPdf(buffer);
-    return NextResponse.json({ ok: true, document });
+    const result = await importPdf(buffer);
+    if (result.status === "ok") {
+      return NextResponse.json({ ok: true, document: result.document });
+    }
+    return NextResponse.json({
+      ok: true,
+      status: "fidelity_failed",
+      document: result.document,
+      missing: result.missing,
+    });
   } catch (e) {
     const message = e instanceof Error ? e.message : "PDF import failed.";
     const status = message.includes("scanned or image-only") ? 422 : 500;
