@@ -24,6 +24,10 @@ yarn-error.log*
 .env.local
 .env*.local
 
+# dev artifacts
+dev-server.log
+variance.ts
+
 # vercel
 .vercel
 
