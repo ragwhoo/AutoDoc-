@@ -2,6 +2,12 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { makeProvider } from "@/server/ai/provider";
 import { parseDocument } from "@/domain/validation";
 import type { DocumentSchema } from "@/domain/schema";
+import {
+  checkFidelity,
+  buildRetryPrompt,
+  type FidelityReport,
+  type MissingContent,
+} from "@/server/import/fidelity";
 
 export const MAX_PDF_BYTES = 20 * 1024 * 1024; // 20MB
 export const MAX_TEXT_CHARS = 50_000;
@@ -11,6 +17,14 @@ export interface PdfPage {
   pageNumber: number;
   text: string;
 }
+
+export type ImportResult =
+  | { status: "ok"; document: DocumentSchema }
+  | {
+      status: "fidelity_failed";
+      document: DocumentSchema;
+      missing: MissingContent[];
+    };
 
 export async function extractPagesFromPdf(
   buffer: Uint8Array | ArrayBuffer
@@ -81,7 +95,9 @@ field, divider, image, and section elements. Use "section" elements for major
 sections, headings for titles, text for prose, bulletList for lists, table for
 row/column data (first row is the header).`;
 
-export async function importPdf(buffer: Uint8Array | ArrayBuffer): Promise<DocumentSchema> {
+export async function importPdf(
+  buffer: Uint8Array | ArrayBuffer
+): Promise<ImportResult> {
   const allPages = await extractPagesFromPdf(buffer);
   const totalChars = allPages.reduce((n, p) => n + p.text.length, 0);
   if (totalChars < MIN_TEXT_CHARS) {
@@ -90,7 +106,6 @@ export async function importPdf(buffer: Uint8Array | ArrayBuffer): Promise<Docum
     );
   }
 
-  // Page-aware cap: keep whole pages until the char budget is exhausted.
   let pages: PdfPage[] = [];
   let used = 0;
   for (const p of allPages) {
@@ -101,10 +116,36 @@ export async function importPdf(buffer: Uint8Array | ArrayBuffer): Promise<Docum
   const truncated = allPages.length > pages.length;
 
   const prompt = buildImportPrompt(pages, truncated);
-  const doc = await makeProvider().importDocument(prompt);
-  const validated = parseDocument(doc);
-  if (!validated.ok) {
-    throw new Error("AI returned an invalid document: " + validated.errors.join("; "));
+
+  const runImport = async (p: string): Promise<DocumentSchema> => {
+    const doc = await makeProvider().importDocument(p);
+    const validated = parseDocument(doc);
+    if (!validated.ok) {
+      throw new Error("AI returned an invalid document: " + validated.errors.join("; "));
+    }
+    return validated.data;
+  };
+
+  let document = await runImport(prompt);
+  let report = checkFidelity(pages, document);
+
+  let usedRetry = false;
+  if (!report.ok) {
+    usedRetry = true;
+    const retryPrompt = buildRetryPrompt(prompt, report.missing);
+    document = await runImport(retryPrompt);
+    report = checkFidelity(pages, document);
   }
-  return validated.data;
+
+  const inputTokens = Math.round(used / 4);
+  console.log(
+    `[importPdf] sourcePages=${pages.length} sourceChars=${used} ` +
+      `estimatedInputTokens=${inputTokens} fidelityStatus=${report.ok ? "ok" : "fidelity_failed"} ` +
+      `retry=${usedRetry} missing=${JSON.stringify(report.missing)}`
+  );
+
+  if (!report.ok) {
+    return { status: "fidelity_failed", document, missing: report.missing };
+  }
+  return { status: "ok", document };
 }

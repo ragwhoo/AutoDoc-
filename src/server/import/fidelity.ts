@@ -158,3 +158,18 @@ export function checkFidelity(
 
   return { ok: missing.length === 0, missing };
 }
+
+export function buildRetryPrompt(
+  originalPrompt: string,
+  missing: MissingContent[]
+): string {
+  const list = missing
+    .map((m) => `- ${m.kind}: "${m.term}" (page ${m.sourcePage ?? "unknown"})`)
+    .join("\n");
+  return `${originalPrompt}
+
+RETRY: The previous reconstruction was incomplete. The following source content was NOT preserved. Reconstruct it fully, verbatim where possible:
+${list}
+
+Output the complete document again, including ALL of the content above and every section from the original source.`;
+}

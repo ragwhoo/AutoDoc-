@@ -6,7 +6,8 @@ const SOW = "C:/Users/raghu/Desktop/sow.pdf";
 
 async function main() {
   const buf = new Uint8Array(readFileSync(SOW));
-  const doc = await importPdf(buf);
+  const result = await importPdf(buf);
+  const doc = result.document;
   const breaks = doc.elements.filter((e) => e.type === "pageBreak");
   const pages = 11;
 
