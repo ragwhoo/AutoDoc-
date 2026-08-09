@@ -34,48 +34,103 @@ compatible: existing documents without `pageBreak` render unchanged.
 
 ## Schema (`src/domain/schema.ts`)
 
-Add a new element to the discriminated unions (`ElementSchema` and
-`DocumentElementSchema`):
+`pageBreak` is a **semantic flow element** — it carries no visual styling and no
+geometry. It must NOT allow `position`, `width`, `height`, or style. Add it to
+the discriminated unions (`ElementSchema` and `DocumentElementSchema`):
 
 ```ts
 export const PageBreakElement = z.object({
   id: z.string().min(1),
   type: z.literal("pageBreak"),
-  ...baseStyle,
 });
 ```
 
-`baseStyle` (position/style) is optional and normally omitted; a `pageBreak`
-carries no content. `parseDocument` accepts it automatically once registered.
+Registered without `baseStyle` so it cannot carry position/styling. Example:
+
+```json
+{ "id": "page-break-2", "type": "pageBreak" }
+```
+
+`parseDocument` accepts it automatically once registered.
 
 ## Renderer (`src/server/renderer/renderer.ts`)
 
-Handle `pageBreak` in `renderElement`:
+Handle `pageBreak` in `renderElement` — non-visual, flow-based only:
 
 ```ts
 case "pageBreak":
-  return `<div data-el="${esc(el.id)}" style="break-before:page;page-break-before:always;"></div>`;
+  return `<div data-el="${esc(el.id)}" style="break-before:page;"></div>`;
 ```
 
-Forces following content onto a new page. Content continues to flow across pages
-as today; breaks occur only where the AI placed them.
+**The existing natural CSS pagination is left untouched.** The model becomes:
+
+- Normal generated document → natural CSS pagination.
+- Imported document → natural CSS pagination + explicit source-page breaks.
 
 ## Import — content preservation (`src/server/import/pdf.ts`)
 
 `extractTextFromPdf` already reads every page; keep it. Fix the prompt so the
-model transcribes all content instead of summarizing:
+model transcribes all content instead of summarizing.
 
-- Build a **page-aware prompt**: prefix each page's text with a `----- PAGE N
-  -----` marker (N = 1-based).
-- Instruct the model to transcribe all content (headings/paragraphs/lists/
-  tables) and emit a `pageBreak` element at each page transition.
-- Keep the existing 50k-char cap and truncation note, but retain `PAGE N`
-  markers for the pages that fit.
+**Import mode is explicitly different from generation mode.** There are now two
+distinct AI jobs:
+
+- **Generate** ("Create a professional document from this context.") — the AI
+  may reorganize, improve, and structure.
+- **Import** ("Reconstruct this existing document.") — the AI must NOT summarize.
+
+Build a **page-aware prompt** that labels each source page and instructs
+reconstruction:
+
+```
+IMPORT MODE
+
+The source document already exists.
+Your job is reconstruction, not summarization.
+
+Preserve ALL substantive source content.
+Do not:
+- summarize
+- shorten
+- omit repetitive-looking content
+- combine separate source sections merely for brevity
+- rewrite content unless necessary for structural representation
+- remove page-specific content
+
+Preserve the source page sequence.
+At every source-page boundary, emit exactly one pageBreak element.
+
+Use:
+
+----- PAGE 1 -----
+[source content]
+
+----- PAGE 2 -----
+[source content]
+
+...
+
+Do not emit PAGE markers into the final document content.
+They are structural instructions only.
+
+Do not emit a pageBreak before PAGE 1.
+Do not emit a pageBreak after the final page.
+Do not emit consecutive pageBreak elements.
+Do not create empty pages.
+```
+
+**Page-break policy:** Do not blindly add a break after every page. A source
+page's content may naturally spill across rendered pages; the `pageBreak`
+marks only the *source-page boundary*. Never produce leading, trailing,
+duplicate, or consecutive breaks, and never create empty pages.
+
+Keep the existing 50k-char cap and truncation note, but retain `PAGE N` markers
+for the pages that fit.
 
 ## AI providers (`gemini.ts`, `openrouter.ts`)
 
-- `importDocument`: update the prompt text to (a) document the `pageBreak`
-  element type and (b) instruct preserving all pages' content with a
+- `importDocument`: use the IMPORT MODE prompt above — document the `pageBreak`
+  element type and instruct preserving all pages' content with exactly one
   `pageBreak` at each transition.
 - Add `pageBreak` to the element-type list in the shared system prompt and to
   the JSON response schema so structured output can emit it.
@@ -93,11 +148,18 @@ automatically once the schema registers it. No change required (verify).
 
 ## Testing
 
-- **Unit (schema):** a `DocumentSchema` with a `pageBreak` element validates.
-- **Unit (renderer):** `renderElement` emits `break-before:page` for `pageBreak`.
-- **Integration (import):** import `sow.pdf` (11 pages) → returned schema
-  contains `pageBreak` elements and text from page 11 (`SIGNATURES`) —
-  proving no content loss.
+- **Unit (schema):** a `DocumentSchema` with a `pageBreak` element validates;
+  the parsed `pageBreak` type carries only `id` and `type` (no `position`/`style`).
+- **Unit (renderer):** `renderElement` emits `break-before:page` for `pageBreak`
+  and no other markup.
+- **Integration (import invariant):** for an 11-page source PDF →
+  11 source page markers → exactly **10** `pageBreak` elements (N pages have
+  N-1 boundaries) → all source-page content represented, with no leading,
+  trailing, duplicate, or consecutive breaks.
+- **Integration (final-page content):** import `sow.pdf`; assert the imported
+  document contains page-11 signature content (`SIGNATURES` / representative
+  name) and that the pageBreak structure reaches the final section — proving
+  the AI did not summarize away the tail end.
 - **Render:** a doc containing a `pageBreak` produces a PDF with more than one
   page.
 
