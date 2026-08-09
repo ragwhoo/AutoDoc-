@@ -125,6 +125,7 @@ export default function EditorApp() {
 
   const resetTo = useCallback(
     (next: DocumentSchema) => {
+      setNotice(null);
       historyRef.current = [];
       futureRef.current = [];
       setHistory([]);
