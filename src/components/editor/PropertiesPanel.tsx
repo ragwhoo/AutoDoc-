@@ -230,7 +230,7 @@ export function PropertiesPanel({
           </button>
         </div>
       ) : null}
-      {element.type !== "section" ? (
+      {element.type !== "section" && element.type !== "pageBreak" ? (
         <>
           <label className="flex flex-col gap-1 text-sm">
             X (mm)
