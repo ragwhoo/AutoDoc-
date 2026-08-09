@@ -12,6 +12,7 @@ export function Toolbar({
   onRedo,
   onNewFromAi,
   onNewBlank,
+  onImportPdf,
   view,
   onViewChange,
   onExportPdf,
@@ -26,6 +27,7 @@ export function Toolbar({
   onRedo: () => void;
   onNewFromAi: () => void;
   onNewBlank: () => void;
+  onImportPdf: () => void;
   view: View;
   onViewChange: (v: View) => void;
   onExportPdf: () => void;
@@ -44,6 +46,9 @@ export function Toolbar({
         </Button>
         <Button variant="ghost" onClick={onNewBlank}>
           New blank
+        </Button>
+        <Button variant="ghost" onClick={onImportPdf}>
+          Import PDF
         </Button>
         <Button variant="ghost" onClick={onUndo} disabled={!canUndo}>
           Undo
