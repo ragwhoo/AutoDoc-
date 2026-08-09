@@ -78,7 +78,7 @@ export function extractCriticalTerms(
   for (const page of sourcePages) {
     const text = page.text;
     for (const m of text.matchAll(AMOUNT_RE)) {
-      found.push({ term: m[0].replace(/\s/g, ""), sourcePage: page.pageNumber, kind: "amount" });
+      found.push({ term: m[0], sourcePage: page.pageNumber, kind: "amount" });
     }
     for (const m of text.matchAll(DATE_RE)) {
       found.push({ term: m[0], sourcePage: page.pageNumber, kind: "date" });
@@ -109,4 +109,52 @@ function dedupe(
     out.push(it);
   }
   return out;
+}
+
+const MIN_PHRASE_WORDS = 5;
+const PHRASE_COVERAGE = 0.5;
+
+export function checkFidelity(
+  sourcePages: SourcePage[],
+  document: DocumentSchema
+): FidelityReport {
+  const missing: MissingContent[] = [];
+  const normDoc = normalizeText(extractAllText(document));
+
+  // Layer 1: critical terms.
+  for (const t of extractCriticalTerms(sourcePages)) {
+    const normTerm = normalizeText(t.term);
+    if (normTerm && !normDoc.includes(normTerm)) {
+      missing.push({ term: t.term, sourcePage: t.sourcePage, kind: t.kind });
+    }
+  }
+
+  // Layer 2: text coverage (substantial phrase drop detection).
+  const docTokens = new Set(normDoc.split(" ").filter(Boolean));
+  for (const page of sourcePages) {
+    const sentences = page.text.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+    for (const sentence of sentences) {
+      const norm = normalizeText(sentence);
+      const words = norm.split(" ").filter(Boolean);
+      if (words.length < MIN_PHRASE_WORDS) continue;
+      const matched = words.filter((w) => docTokens.has(w)).length;
+      const coverage = matched / words.length;
+      if (coverage < PHRASE_COVERAGE) {
+        missing.push({ term: sentence, sourcePage: page.pageNumber, kind: "phrase" });
+      }
+    }
+  }
+
+  // Page boundaries: N source pages => exactly N-1 top-level pageBreak.
+  const breaks = document.elements.filter((e) => e.type === "pageBreak").length;
+  const expected = Math.max(0, sourcePages.length - 1);
+  if (breaks !== expected) {
+    missing.push({
+      term: `expected ${expected} pageBreak boundaries, found ${breaks}`,
+      sourcePage: null,
+      kind: "boundary",
+    });
+  }
+
+  return { ok: missing.length === 0, missing };
 }
