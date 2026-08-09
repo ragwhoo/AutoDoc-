@@ -7,7 +7,7 @@ export function ImportPdfModal({
   onImported,
 }: {
   onClose: () => void;
-  onImported: (doc: unknown) => void;
+  onImported: (doc: unknown, warning?: string) => void;
 }) {
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState("");
@@ -32,7 +32,14 @@ export function ImportPdfModal({
       if (!res.ok || !data?.ok) {
         throw new Error(data?.error ?? "PDF import failed.");
       }
-      onImported(data.document);
+      const missing = data.missing ?? [];
+      const warning =
+        data.status === "fidelity_failed"
+          ? missing
+              .map((m: { kind?: string; term?: string }) => `${m.kind} "${m.term}"`)
+              .join("; ")
+          : undefined;
+      onImported(data.document, warning);
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : "PDF import failed.");

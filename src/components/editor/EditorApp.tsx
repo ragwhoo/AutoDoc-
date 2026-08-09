@@ -26,6 +26,7 @@ export default function EditorApp() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<View>("visual");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [presets, setPresets] = useState<Preset[]>([]);
   const [importOpen, setImportOpen] = useState(false);
 
@@ -137,13 +138,18 @@ export default function EditorApp() {
   );
 
   const handleImported = useCallback(
-    (next: unknown) => {
+    (next: unknown, warning?: string) => {
       const parsed = parseDocument(next);
       if (!parsed.ok) {
         setError("Imported PDF did not produce a valid document: " + parsed.errors.join("; "));
         return;
       }
       resetTo(parsed.data);
+      setNotice(
+        warning
+          ? "Some content couldn't be imported and was skipped: " + warning
+          : null
+      );
     },
     [resetTo]
   );
@@ -252,6 +258,14 @@ export default function EditorApp() {
         <div className="fixed bottom-4 right-4 bg-red-600 text-white text-sm px-4 py-2 rounded-md shadow-lg">
           {error}
           <button className="ml-3 underline" onClick={() => setError(null)}>
+            Dismiss
+          </button>
+        </div>
+      )}
+      {notice && (
+        <div className="fixed bottom-16 right-4 bg-amber-500 text-white text-sm px-4 py-2 rounded-md shadow-lg max-w-sm">
+          {notice}
+          <button className="ml-3 underline" onClick={() => setNotice(null)}>
             Dismiss
           </button>
         </div>
