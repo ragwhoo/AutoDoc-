@@ -306,7 +306,7 @@ const HEADING_SCHEMA = {
     position: POSITION_SCHEMA,
     style: STYLE_SCHEMA,
   },
-  required: ["id", "type", "content", "position"],
+  required: ["id", "type", "content"],
 };
 
 const TEXT_SCHEMA = {
@@ -318,7 +318,7 @@ const TEXT_SCHEMA = {
     position: POSITION_SCHEMA,
     style: STYLE_SCHEMA,
   },
-  required: ["id", "type", "content", "position"],
+  required: ["id", "type", "content"],
 };
 
 const FIELD_SCHEMA = {
@@ -332,7 +332,7 @@ const FIELD_SCHEMA = {
     position: POSITION_SCHEMA,
     style: STYLE_SCHEMA,
   },
-  required: ["id", "type", "label", "key", "position"],
+  required: ["id", "type", "label", "key"],
 };
 
 const IMAGE_SCHEMA = {
@@ -345,7 +345,7 @@ const IMAGE_SCHEMA = {
     position: POSITION_SCHEMA,
     style: STYLE_SCHEMA,
   },
-  required: ["id", "type", "src", "position"],
+  required: ["id", "type", "src"],
 };
 
 const DIVIDER_SCHEMA = {
@@ -356,7 +356,7 @@ const DIVIDER_SCHEMA = {
     position: POSITION_SCHEMA,
     style: STYLE_SCHEMA,
   },
-  required: ["id", "type", "position"],
+  required: ["id", "type"],
 };
 
 const PAGEBREAK_SCHEMA = {
@@ -377,7 +377,7 @@ const BULLETLIST_SCHEMA = {
     position: POSITION_SCHEMA,
     style: STYLE_SCHEMA,
   },
-  required: ["id", "type", "items", "position"],
+  required: ["id", "type", "items"],
 };
 
 const TABLE_SCHEMA = {
@@ -389,7 +389,7 @@ const TABLE_SCHEMA = {
     position: POSITION_SCHEMA,
     style: STYLE_SCHEMA,
   },
-  required: ["id", "type", "rows", "position"],
+  required: ["id", "type", "rows"],
 };
 
 const LEAF_SCHEMA = {
@@ -502,6 +502,10 @@ export class GeminiProvider implements AIProvider {
     const model = process.env.GEMINI_MODEL ?? "gemini-3.6-flash";
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
+    const maxOutputTokens = Number(
+      process.env.GEMINI_IMPORT_MAX_OUTPUT_TOKENS ?? 16384
+    );
+
     const payload = {
       systemInstruction: { parts: [{ text: system }] },
       contents: [
@@ -512,6 +516,7 @@ export class GeminiProvider implements AIProvider {
       generationConfig: {
         responseMimeType: "application/json",
         responseSchema: RESPONSE_SCHEMA,
+        maxOutputTokens,
       },
     };
 
