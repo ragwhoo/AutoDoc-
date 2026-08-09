@@ -26,25 +26,10 @@ export async function extractTextFromPdf(buffer: Uint8Array | ArrayBuffer): Prom
 }
 
 export function buildImportPrompt(text: string, truncated: boolean): string {
-  return `Convert the following content extracted from a PDF into an AutoDoc document.
-Produce the full document as valid AutoDoc JSON conforming to the DocumentSchema.
-
-Rules:
-- Use ONLY these element types: heading, text, field, image, divider, bulletList, table, section.
-- heading for titles and section headings.
-- text for prose paragraphs (2-6 sentences each; use multiple text elements for multiple paragraphs).
-- bulletList for list-based content, with an "items" array of strings.
-- table for row/column data, with "rows" as an array of string arrays; first row is the header.
-- Preserve the document's logical hierarchy. Do not turn every sentence into a heading.
-- Use a clean default theme and A4 portrait page.
-- "unit" MUST always be "mm".
-- Font sizes MUST be plain numbers.
-${truncated ? "\nNOTE: The extracted content was truncated; it may be incomplete. Parse only what is present.\n" : ""}
-
-Extracted content:
-${text}
-
-Respond with ONLY the JSON document.`;
+  const note = truncated
+    ? "\nNOTE: The extracted content was truncated; it may be incomplete. Parse only what is present.\n"
+    : "";
+  return `${note}${text}`;
 }
 
 export async function importPdf(buffer: Uint8Array | ArrayBuffer): Promise<DocumentSchema> {
@@ -58,7 +43,7 @@ export async function importPdf(buffer: Uint8Array | ArrayBuffer): Promise<Docum
   const truncated = trimmed.length > MAX_TEXT_CHARS;
   const slice = trimmed.slice(0, MAX_TEXT_CHARS);
   const prompt = buildImportPrompt(slice, truncated);
-  const doc = await makeProvider().generateDocument(prompt);
+  const doc = await makeProvider().importDocument(prompt);
   const validated = parseDocument(doc);
   if (!validated.ok) {
     throw new Error("AI returned an invalid document: " + validated.errors.join("; "));

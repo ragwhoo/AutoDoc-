@@ -611,4 +611,23 @@ Source material and intent:\n\n${prompt}`
       `Current document JSON:\n${current}\n\nUser instruction:\n${instruction}`
     );
   }
+
+  async importDocument(text: string): Promise<DocumentSchema> {
+    return this.callModel(
+      SYSTEM_PROMPT,
+      `Convert the following text extracted from a PDF into an AutoDoc document.
+
+Represent the source document's natural structure:
+- Major sections as "section" elements with their title in "title" and content in "children".
+- headings for titles and section headings.
+- text for prose paragraphs.
+- bulletList for list-based content.
+- table for row/column data (first row is the header).
+
+Preserve the source document's hierarchy and order. Do not force a specific number of sections; reflect what is actually present. Use a clean default theme and A4 portrait page.
+
+Extracted content:
+${text}`
+    );
+  }
 }

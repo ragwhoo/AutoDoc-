@@ -72,4 +72,14 @@ Return the COMPLETE updated document JSON.`;
       `Current document JSON:\n${current}\n\nUser instruction:\n${instruction}`
     );
   }
+
+  async importDocument(text: string): Promise<DocumentSchema> {
+    return this.callModel(
+      SYSTEM_PROMPT,
+      `Convert the following text extracted from a PDF into an AutoDoc document.
+Represent the source document's natural structure: major sections as "section" elements, headings for titles, text for prose, bulletList for lists, table for row/column data (first row is the header). Preserve the source hierarchy and order; do not force a fixed number of sections. Use a clean default theme and A4 portrait page.
+
+Extracted content:\n${text}`
+    );
+  }
 }
