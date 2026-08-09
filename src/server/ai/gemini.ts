@@ -29,7 +29,7 @@ RULES:
    - bulletList
    - table
    - pageBreak
- 11. bulletList MUST contain an "items" array of strings.
+11. bulletList MUST contain an "items" array of strings.
 12. table MUST contain a "rows" array of string arrays.
 13. The first table row MUST be the table header.
 
