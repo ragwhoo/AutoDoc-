@@ -21,6 +21,21 @@ function main() {
   console.assert(has("10 AUGUST 2026", "date", 11), "should extract date 10 August 2026 on page 11");
   console.assert(has("MASTER SERVICE AGREEMENT", "keyword", 11), "should extract MSA keyword on page 11");
 
+  // Regression: a single-line signature block (as emitted by pdfjs-dist) must not
+  // produce a runaway name term spanning multiple labels.
+  const oneLine = {
+    pageNumber: 12,
+    text: "REPRESENTATIVE NAME: RAGHU  TITLE: FOUNDER  SIGNATURE:  DATE: 9   JULY 2026 TH",
+  };
+  const terms12 = extractCriticalTerms([oneLine]);
+  const names12 = terms12.filter((t) => t.kind === "name");
+  console.assert(names12.some((t) => t.term.toUpperCase().includes("RAGHU")), "one-line block: should extract RAGHU");
+  console.assert(names12.some((t) => t.term.toUpperCase().includes("FOUNDER")), "one-line block: should extract FOUNDER");
+  console.assert(
+    names12.every((t) => t.term.length <= 40),
+    `one-line block: no name term should exceed 40 chars (got ${names12.map((t) => t.term.length).join(",")})`
+  );
+
   console.log(`extracted ${terms.length} critical terms`);
   console.log("fidelity-terms-smoke OK");
 }

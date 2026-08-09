@@ -64,7 +64,7 @@ function collectElementText(el: DocumentElement, parts: string[]): void {
 
 const AMOUNT_RE = /(?:₹|Rs\.?|Rs|INR|\$)\s?[\d,]+(?:\.\d+)?|\b\d{1,3}(?:,\d{3})+(?:\.\d+)?\b/g;
 const DATE_RE = /\b\d{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}\b|\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}\b/g;
-const LABEL_RE = /\b(?:REPRESENTATIVE\s*NAME|NAME|TITLE|SIGNATURE|DATE)\s*[:.]\s*([^\n;]+)/gi;
+const LABEL_RE = /\b(REPRESENTATIVE\s*NAME|NAME|TITLE|SIGNATURE|DATE)\s*[:.]\s*([^\n;]*?)(?=\s*(?:REPRESENTATIVE\s*NAME|NAME|TITLE|SIGNATURE|DATE)\s*[:.]|[\n;]|$)/gi;
 const KEYWORDS = [
   "SIGNATURE", "SIGNATURES", "EXCLUSION", "EXCLUSIONS", "DELIVERABLE",
   "DELIVERABLES", "PAYMENT", "CARE PLAN", "MASTER SERVICE AGREEMENT",
@@ -84,7 +84,10 @@ export function extractCriticalTerms(
       found.push({ term: m[0], sourcePage: page.pageNumber, kind: "date" });
     }
     for (const m of text.matchAll(LABEL_RE)) {
-      const val = m[1]?.trim();
+      const label = m[1].trim().toUpperCase();
+      // Dates are extracted separately by DATE_RE; skip the redundant label.
+      if (label === "DATE") continue;
+      const val = m[2]?.trim();
       if (val) found.push({ term: val, sourcePage: page.pageNumber, kind: "name" });
     }
     const up = text.toUpperCase();
