@@ -66,6 +66,7 @@ Do not:
 
 Preserve the source page sequence.
 At every source-page boundary, emit exactly one pageBreak element.
+pageBreak elements must be top-level elements, not nested inside a section.
 
 The pages below are labeled with ----- PAGE N ----- markers.
 These markers are structural instructions only; do not emit them into the document content.
