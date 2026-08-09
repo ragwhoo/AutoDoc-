@@ -73,6 +73,11 @@ export const TableElement = z.object({
   ...baseStyle,
 });
 
+export const PageBreakElement = z.object({
+  id: z.string().min(1),
+  type: z.literal("pageBreak"),
+});
+
 export const ElementSchema = z.discriminatedUnion("type", [
   HeadingElement,
   TextElement,
@@ -81,6 +86,7 @@ export const ElementSchema = z.discriminatedUnion("type", [
   DividerElement,
   BulletListElement,
   TableElement,
+  PageBreakElement,
 ]);
 export type Element = z.infer<typeof ElementSchema>;
 
@@ -101,6 +107,7 @@ export const DocumentElementSchema = z.discriminatedUnion("type", [
   BulletListElement,
   TableElement,
   SectionElement,
+  PageBreakElement,
 ]);
 export type DocumentElement = z.infer<typeof DocumentElementSchema>;
 
