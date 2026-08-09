@@ -5,7 +5,6 @@ import type { DocumentSchema } from "@/domain/schema";
 import {
   checkFidelity,
   buildRetryPrompt,
-  type FidelityReport,
   type MissingContent,
 } from "@/server/import/fidelity";
 
