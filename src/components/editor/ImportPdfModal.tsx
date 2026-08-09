@@ -60,13 +60,18 @@ export function ImportPdfModal({
           </button>
         </div>
         {mode === "file" ? (
-          <input
-            key="file"
-            type="file"
-            accept="application/pdf,.pdf"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className="w-full text-sm mb-4"
-          />
+          <label className="flex flex-col items-center justify-center gap-2 w-full border-2 border-dashed border-neutral-300 rounded-lg py-8 mb-4 cursor-pointer hover:border-neutral-400 transition-colors">
+            <input
+              key="file"
+              type="file"
+              accept="application/pdf,.pdf"
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              className="hidden"
+            />
+            <span className="text-sm text-neutral-500">
+              {file ? file.name : "Click to choose a PDF file"}
+            </span>
+          </label>
         ) : (
           <input
             key="url"
