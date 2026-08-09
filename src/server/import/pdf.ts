@@ -7,42 +7,89 @@ export const MAX_PDF_BYTES = 20 * 1024 * 1024; // 20MB
 export const MAX_TEXT_CHARS = 50_000;
 export const MIN_TEXT_CHARS = 50;
 
-export async function extractTextFromPdf(buffer: Uint8Array | ArrayBuffer): Promise<string> {
+export interface PdfPage {
+  pageNumber: number;
+  text: string;
+}
+
+export async function extractPagesFromPdf(
+  buffer: Uint8Array | ArrayBuffer
+): Promise<PdfPage[]> {
   const pdf = await getDocument({ data: buffer }).promise;
-  let out = "";
+  const pages: PdfPage[] = [];
   try {
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
       const textContent = await page.getTextContent();
-      out +=
+      const text =
         textContent.items
           .map((it) => ("str" in it ? (it as { str: string }).str : ""))
           .join(" ") + "\n";
+      pages.push({ pageNumber: i, text });
     }
   } finally {
     await pdf.destroy().catch(() => {});
   }
-  return out;
+  return pages;
 }
 
-export function buildImportPrompt(text: string, truncated: boolean): string {
+export async function extractTextFromPdf(
+  buffer: Uint8Array | ArrayBuffer
+): Promise<string> {
+  const pages = await extractPagesFromPdf(buffer);
+  return pages.map((p) => p.text).join("");
+}
+
+export function buildImportPrompt(pages: PdfPage[], truncated: boolean): string {
   const note = truncated
     ? "\nNOTE: The extracted content was truncated; it may be incomplete. Parse only what is present.\n"
     : "";
-  return `${note}${text}`;
+  const labeled = pages
+    .map((p) => `----- PAGE ${p.pageNumber} -----\n${p.text}`)
+    .join("\n");
+  return `${note}${IMPORT_MODE}\n\n${labeled}`;
 }
 
+const IMPORT_MODE = `IMPORT MODE
+
+The source document already exists.
+Your job is reconstruction, not summarization.
+
+Preserve ALL substantive source content.
+Do not:
+- summarize
+- shorten
+- omit repetitive-looking content
+- combine separate source sections merely for brevity
+- rewrite content unless necessary for structural representation
+- remove page-specific content
+
+Preserve the source page sequence.
+At every source-page boundary, emit exactly one pageBreak element.
+
+The pages below are labeled with ----- PAGE N ----- markers.
+These markers are structural instructions only; do not emit them into the document content.
+
+Do not emit a pageBreak before PAGE 1.
+Do not emit a pageBreak after the final page.
+Do not emit consecutive pageBreak elements.
+Do not create empty pages.
+
+Convert the content into AutoDoc JSON using: heading, text, bulletList, table,
+field, divider, image, and section elements. Use "section" elements for major
+sections, headings for titles, text for prose, bulletList for lists, table for
+row/column data (first row is the header).`;
+
 export async function importPdf(buffer: Uint8Array | ArrayBuffer): Promise<DocumentSchema> {
-  const text = await extractTextFromPdf(buffer);
-  const trimmed = text.trim();
-  if (trimmed.length < MIN_TEXT_CHARS) {
+  const pages = await extractPagesFromPdf(buffer);
+  const totalChars = pages.reduce((n, p) => n + p.text.length, 0);
+  if (totalChars < MIN_TEXT_CHARS) {
     throw new Error(
       "This appears to be a scanned or image-only PDF. OCR is not supported yet."
     );
   }
-  const truncated = trimmed.length > MAX_TEXT_CHARS;
-  const slice = trimmed.slice(0, MAX_TEXT_CHARS);
-  const prompt = buildImportPrompt(slice, truncated);
+  const truncated = totalChars > MAX_TEXT_CHARS;
+  const prompt = buildImportPrompt(pages, truncated);
   const doc = await makeProvider().importDocument(prompt);
   const validated = parseDocument(doc);
   if (!validated.ok) {
