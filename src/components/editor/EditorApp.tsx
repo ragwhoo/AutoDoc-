@@ -12,6 +12,7 @@ import { PropertiesPanel } from "./PropertiesPanel";
 import { AiPanel } from "./AiPanel";
 import { JsonPanel } from "./JsonPanel";
 import { GeneratePanel } from "./GeneratePanel";
+import { ImportPdfModal } from "./ImportPdfModal";
 
 type View = "visual" | "json";
 type Mode = "editor" | "generate";
@@ -26,6 +27,7 @@ export default function EditorApp() {
   const [view, setView] = useState<View>("visual");
   const [error, setError] = useState<string | null>(null);
   const [presets, setPresets] = useState<Preset[]>([]);
+  const [importOpen, setImportOpen] = useState(false);
 
   useEffect(() => {
     setPresets(loadPresets());
@@ -134,6 +136,18 @@ export default function EditorApp() {
     []
   );
 
+  const handleImported = useCallback(
+    (next: unknown) => {
+      const parsed = parseDocument(next);
+      if (!parsed.ok) {
+        setError("Imported PDF did not produce a valid document: " + parsed.errors.join("; "));
+        return;
+      }
+      resetTo(parsed.data);
+    },
+    [resetTo]
+  );
+
   const handleSavePreset = useCallback(() => {
     const name = window.prompt("Preset name:", "Untitled");
     if (!name) return;
@@ -159,6 +173,7 @@ export default function EditorApp() {
         onRedo={redo}
         onNewFromAi={() => setMode("generate")}
         onNewBlank={() => resetTo(demoDocument())}
+        onImportPdf={() => setImportOpen(true)}
         view={view}
         onViewChange={setView}
         onExportPdf={exportPdf}
@@ -226,6 +241,12 @@ export default function EditorApp() {
           </div>
           <AiPanel document={doc} onApplied={updateDoc} onError={setError} />
         </>
+      )}
+      {importOpen && (
+        <ImportPdfModal
+          onClose={() => setImportOpen(false)}
+          onImported={handleImported}
+        />
       )}
       {error && (
         <div className="fixed bottom-4 right-4 bg-red-600 text-white text-sm px-4 py-2 rounded-md shadow-lg">
