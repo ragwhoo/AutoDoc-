@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DocumentSchema } from "@/domain/schema";
 import { parseDocument } from "@/domain/validation";
 import { demoDocument } from "@/lib/demo";
-import { loadStored, saveStored, loadPresets, savePreset, deletePreset, type Preset } from "@/lib/storage";
+import { loadStored, saveStored, clearStored, loadPresets, savePreset, deletePreset, type Preset } from "@/lib/storage";
 import { A4Canvas } from "@/components/document/A4Canvas";
 import { DocumentElementView } from "@/components/document/DocumentElementView";
 import { Toolbar } from "./Toolbar";
@@ -171,6 +171,11 @@ export default function EditorApp() {
     setPresets(deletePreset(id));
   }, []);
 
+  const handleNewBlank = useCallback(() => {
+    clearStored();
+    resetTo(demoDocument());
+  }, [resetTo]);
+
   return (
     <div className="h-screen flex flex-col bg-neutral-100">
       <Toolbar
@@ -179,7 +184,7 @@ export default function EditorApp() {
         onUndo={undo}
         onRedo={redo}
         onNewFromAi={() => setMode("generate")}
-        onNewBlank={() => resetTo(demoDocument())}
+        onNewBlank={handleNewBlank}
         onImportPdf={() => setImportOpen(true)}
         view={view}
         onViewChange={setView}
