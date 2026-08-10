@@ -13,12 +13,14 @@ export function A4Canvas({
   onMarginsChange,
   logo,
   onLogoChange,
+  fontFamily = "Inter",
 }: {
   children: ReactNode;
   margins: Margins;
   onMarginsChange?: (m: Margins) => void;
   logo?: { src: string; align: "left" | "right"; x?: number; y?: number; width?: number } | null;
   onLogoChange?: (l: { src: string; align: "left" | "right"; x?: number; y?: number; width?: number }) => void;
+  fontFamily?: string;
 }) {
   const sheetRef = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<DragEdge | null>(null);
@@ -119,7 +121,7 @@ export function A4Canvas({
           minHeight: `${PAGE_H}mm`,
           touchAction: "none",
           padding: `${margins.top}mm ${margins.right}mm ${margins.bottom}mm ${margins.left}mm`,
-          fontFamily: "Inter, sans-serif",
+          fontFamily: `${fontFamily}, Inter, sans-serif`,
           fontSize: 12,
           lineHeight: 1.5,
           color: "#111111",

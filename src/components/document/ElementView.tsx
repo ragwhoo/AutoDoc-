@@ -4,13 +4,13 @@ export function ElementView({ el }: { el: Element }) {
   switch (el.type) {
     case "heading":
       return (
-        <h3 data-el={el.id} style={{ fontWeight: el.style?.fontWeight, fontSize: el.style?.fontSize, margin: "0 0 3mm" }}>
+        <h3 data-el={el.id} style={{ fontFamily: el.style?.fontFamily, fontWeight: el.style?.fontWeight, fontSize: el.style?.fontSize, margin: "0 0 3mm" }}>
           {el.content}
         </h3>
       );
     case "text":
       return (
-        <p data-el={el.id} style={{ fontSize: el.style?.fontSize, margin: "0 0 3mm" }}>
+        <p data-el={el.id} style={{ fontFamily: el.style?.fontFamily, fontSize: el.style?.fontSize, margin: "0 0 3mm" }}>
           {el.content}
         </p>
       );

@@ -204,6 +204,7 @@ export default function EditorApp() {
               {view === "visual" ? (
                 <A4Canvas
                   margins={doc.page.margins}
+                  fontFamily={doc.theme.fontFamily}
                   logo={doc.header.enabled ? doc.header.logo : null}
                   onLogoChange={(l) =>
                     updateDoc({ ...doc, header: { ...doc.header, logo: l } })
