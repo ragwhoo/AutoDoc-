@@ -201,7 +201,7 @@ export function demoDocument(): DocumentSchema {
       orientation: "portrait",
       margins: { top: 20, right: 20, bottom: 20, left: 20, unit: "mm" },
     },
-    theme: { fontFamily: "Inter", primaryColor: "#111111", secondaryColor: "#666666" },
+    theme: { fontFamily: "Montserrat", primaryColor: "#111111", secondaryColor: "#666666" },
     header: { enabled: false, pageNumbers: false },
     footer: { enabled: false, pageNumbers: false },
     elements: [
@@ -210,7 +210,7 @@ export function demoDocument(): DocumentSchema {
         type: "heading",
         content: "Employee Onboarding",
         position: { x: 0, y: 0, unit: "mm" },
-        style: { fontSize: 24, fontWeight: 700 },
+        style: { fontSize: 32, fontWeight: 400, fontFamily: "Anton" },
       },
       {
         id: "welcome",
