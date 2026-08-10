@@ -1,6 +1,26 @@
 import type { DocumentSchema, Element, DocumentElement } from "@/domain/schema";
+import { readFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { fontAssetsFor } from "@/lib/fonts";
 
 const MM = 3.7795; // px per mm
+
+const FONT_DIR = join(process.cwd(), "public", "fonts");
+
+export function fontFaceCss(family: string): string {
+  const assets = fontAssetsFor(family);
+  const blocks: string[] = [];
+  for (const a of assets) {
+    const file = join(FONT_DIR, a.file);
+    if (!existsSync(file)) continue;
+    const b64 = readFileSync(file).toString("base64");
+    blocks.push(
+      `@font-face{font-family:'${a.family}';font-style:${a.style};font-weight:${a.weight};` +
+        `src:url(data:font/woff2;base64,${b64}) format('woff2');}`
+    );
+  }
+  return blocks.join("\n");
+}
 
 function esc(s: string): string {
   return s
@@ -107,6 +127,7 @@ export function renderDocument(doc: DocumentSchema): string {
 <html><head>
 <meta charset="utf-8"/>
 <style>
+${fontFaceCss(doc.theme.fontFamily)}
 @page {
   size: A4 portrait;
   margin: ${m.top}mm ${m.right}mm ${m.bottom}mm ${m.left}mm;
