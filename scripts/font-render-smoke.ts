@@ -19,13 +19,27 @@ const doc = parseDocument({
       position: { x: 20, y: 30, unit: "mm" },
       style: { fontSize: 32, fontWeight: 400, fontFamily: "Anton" },
     },
+    {
+      id: "sec",
+      type: "section",
+      title: "Section",
+      children: [
+        {
+          id: "t1",
+          type: "text",
+          content: "Section text",
+          position: { x: 20, y: 40, unit: "mm" },
+          style: { fontSize: 14, fontFamily: "Anton" },
+        },
+      ],
+    },
   ],
 });
 if (!doc.ok) throw new Error("setup doc invalid");
 
 const html = renderDocument(doc.data);
 console.assert(html.includes("@font-face"), "should include @font-face rules");
-console.assert(html.includes("font-family:'Anton'"), "should declare Anton face");
+console.assert(html.includes("@font-face{font-family:'Anton'"), "should emit a real Anton @font-face rule");
 console.assert(html.includes("font-family:'Montserrat'"), "should declare Montserrat face");
 console.assert(html.includes("data:font/woff2;base64,"), "should base64-inline woff2 data");
 console.assert(html.includes("font-weight:700"), "should declare Montserrat 700 weight");

@@ -92,6 +92,23 @@ function renderElement(el: Element): string {
   }
 }
 
+function collectFontFamilies(doc: DocumentSchema): string[] {
+  const found = new Set<string>();
+  if (doc.theme.fontFamily) found.add(doc.theme.fontFamily);
+  const walk = (els: readonly DocumentElement[]): void => {
+    for (const el of els) {
+      if (el.type === "section") {
+        walk(el.children);
+      } else if (el.type !== "pageBreak") {
+        const f = el.style?.fontFamily;
+        if (f) found.add(f);
+      }
+    }
+  };
+  walk(doc.elements);
+  return [...found];
+}
+
 function renderDocumentElement(el: DocumentElement): string {
   if (el.type === "section") {
     const children = el.children.map(renderElement).join("\n");
@@ -122,12 +139,16 @@ export function renderDocument(doc: DocumentSchema): string {
   const p = doc.page;
   const m = p.margins;
   const elements = doc.elements.map(renderDocumentElement).join("\n");
+  const fontCss = collectFontFamilies(doc)
+    .map((f) => fontFaceCss(f))
+    .filter(Boolean)
+    .join("\n");
 
   return `<!DOCTYPE html>
 <html><head>
 <meta charset="utf-8"/>
 <style>
-${fontFaceCss(doc.theme.fontFamily)}
+${fontCss}
 @page {
   size: A4 portrait;
   margin: ${m.top}mm ${m.right}mm ${m.bottom}mm ${m.left}mm;
