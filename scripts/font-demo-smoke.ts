@@ -1,4 +1,4 @@
-import { demoDocument } from "../src/server/renderer/renderer";
+import { demoDocument } from "../src/lib/demo";
 
 const d = demoDocument();
 console.assert(d.theme.fontFamily === "Montserrat", "demo theme uses Montserrat");

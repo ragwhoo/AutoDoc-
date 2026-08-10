@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DocumentSchema } from "@/domain/schema";
 import { parseDocument } from "@/domain/validation";
-import { demoDocument } from "@/server/renderer/renderer";
+import { demoDocument } from "@/lib/demo";
 import { loadStored, saveStored, loadPresets, savePreset, deletePreset, type Preset } from "@/lib/storage";
 import { A4Canvas } from "@/components/document/A4Canvas";
 import { DocumentElementView } from "@/components/document/DocumentElementView";
