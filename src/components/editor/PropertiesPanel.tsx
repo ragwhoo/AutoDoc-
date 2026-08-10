@@ -8,6 +8,8 @@ export function PropertiesPanel({
   onMarginsChange,
   header,
   onHeaderChange,
+  themeFont,
+  onThemeFontChange,
 }: {
   element: DocumentElement | null;
   onChange: (el: DocumentElement) => void;
@@ -16,6 +18,8 @@ export function PropertiesPanel({
   onMarginsChange: (m: { top: number; right: number; bottom: number; left: number }) => void;
   header: HeaderConfig;
   onHeaderChange: (h: HeaderConfig) => void;
+  themeFont: string;
+  onThemeFontChange: (family: string) => void;
 }) {
   const setMargin = (key: "top" | "right" | "bottom" | "left", v: number) =>
     onMarginsChange({ ...margins, [key]: v });
@@ -109,6 +113,22 @@ export function PropertiesPanel({
           ) : null}
         </>
       ) : null}
+      <div className="text-xs font-medium text-neutral-500 uppercase tracking-wide pt-1 border-t border-neutral-200">
+        Theme
+      </div>
+      <label className="flex flex-col gap-1 text-sm">
+        Font
+        <select
+          className="border border-neutral-300 rounded p-1"
+          value={themeFont}
+          onChange={(e) => onThemeFontChange(e.target.value)}
+        >
+          <option value="Anton">Anton</option>
+          <option value="Montserrat">Montserrat</option>
+          <option value="Inter">Inter</option>
+          <option value="Arial">Arial</option>
+        </select>
+      </label>
       {element ? (
         <>
           <div className="text-xs font-medium text-neutral-500 uppercase tracking-wide pt-1 border-t border-neutral-200">

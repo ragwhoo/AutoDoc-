@@ -245,6 +245,10 @@ export default function EditorApp() {
               }
               header={doc.header}
               onHeaderChange={(h) => updateDoc({ ...doc, header: h })}
+              themeFont={doc.theme.fontFamily}
+              onThemeFontChange={(family) =>
+                updateDoc({ ...doc, theme: { ...doc.theme, fontFamily: family } })
+              }
             />
           </div>
           <AiPanel document={doc} onApplied={updateDoc} onError={setError} />
