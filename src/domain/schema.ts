@@ -128,10 +128,34 @@ export const PageSchema = z.object({
 });
 export type PageConfig = z.infer<typeof PageSchema>;
 
+export const RoleTypographySchema = z
+  .object({
+    fontSize: z.number().optional(),
+    fontWeight: z.number().optional(),
+    color: z.string().optional(),
+    lineHeight: z.number().optional(),
+    letterSpacing: z.number().optional(),
+    align: z.enum(["left", "center", "right"]).optional(),
+    transform: z.enum(["none", "uppercase", "lowercase", "capitalize"]).optional(),
+  })
+  .passthrough();
+export type RoleTypography = z.infer<typeof RoleTypographySchema>;
+
+export const TypographySchema = z.object({
+  heading: RoleTypographySchema.optional(),
+  subheading: RoleTypographySchema.optional(),
+  body: RoleTypographySchema.optional(),
+});
+export type Typography = z.infer<typeof TypographySchema>;
+
 export const ThemeSchema = z.object({
   fontFamily: z.string().default("Inter"),
+  headingFont: z.string().optional(),
+  subheadingFont: z.string().optional(),
+  bodyFont: z.string().optional(),
   primaryColor: z.string().default("#111111"),
   secondaryColor: z.string().default("#666666"),
+  typography: TypographySchema.optional(),
 });
 export type Theme = z.infer<typeof ThemeSchema>;
 

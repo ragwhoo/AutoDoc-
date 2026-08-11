@@ -16,8 +16,18 @@ function normalizeElementPosition<T extends DocumentElement>(el: T): T {
 }
 
 export function normalizeDocument(input: DocumentSchema): DocumentSchema {
+  const theme = { ...input.theme };
+  const base = theme.fontFamily || "Inter";
+  if (!theme.headingFont) theme.headingFont = base;
+  if (!theme.subheadingFont) theme.subheadingFont = base;
+  if (!theme.bodyFont) theme.bodyFont = base;
+  theme.typography = theme.typography ?? {};
+  for (const role of ["heading", "subheading", "body"] as const) {
+    theme.typography[role] = theme.typography[role] ?? {};
+  }
   return {
     ...input,
+    theme,
     elements: input.elements.map((el) =>
       el.type === "section"
         ? { ...el, children: el.children.map(normalizeElementPosition) }

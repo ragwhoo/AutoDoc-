@@ -1,5 +1,6 @@
-import type { Element, TextRole } from "@/domain/schema";
-import { textFontStyle } from "@/domain/typography";
+import type { ReactNode } from "react";
+import type { Element, TextRole, Theme } from "@/domain/schema";
+import { textStyle, textFontFamily } from "@/domain/typography";
 
 const ROLE_TAG: Record<TextRole, "h3" | "h4" | "p"> = {
   heading: "h3",
@@ -7,18 +8,45 @@ const ROLE_TAG: Record<TextRole, "h3" | "h4" | "p"> = {
   body: "p",
 };
 
-export function ElementView({ el }: { el: Element }) {
+export function ElementView({
+  el,
+  theme,
+  onSelect,
+  selectedId,
+}: {
+  el: Element;
+  theme: Theme;
+  onSelect?: (id: string) => void;
+  selectedId?: string | null;
+}) {
+  const isSelected = selectedId === el.id;
+  const wrap = (node: ReactNode) =>
+    onSelect ? (
+      <div
+        onClick={() => onSelect(el.id)}
+        style={{ cursor: "pointer", outline: isSelected ? "2px solid #a3a3a3" : "none" }}
+      >
+        {node}
+      </div>
+    ) : (
+      node
+    );
   switch (el.type) {
     case "text": {
-      const { fontSize, fontWeight } = textFontStyle(el);
+      const st = textStyle(el, theme);
       const Tag = ROLE_TAG[el.role];
-      return (
+      return wrap(
         <Tag
           data-el={el.id}
           style={{
-            fontFamily: el.style?.fontFamily,
-            fontSize,
-            fontWeight,
+            fontFamily: textFontFamily(el, theme),
+            fontSize: st.fontSize,
+            fontWeight: st.fontWeight,
+            color: st.color,
+            lineHeight: st.lineHeight,
+            letterSpacing: st.letterSpacing ? `${st.letterSpacing}px` : undefined,
+            textAlign: st.align,
+            textTransform: st.transform === "none" ? undefined : st.transform,
             margin: "0 0 3mm",
           }}
         >
@@ -28,14 +56,14 @@ export function ElementView({ el }: { el: Element }) {
     }
     case "field": {
       const v = el.value ?? el.label;
-      return (
+      return wrap(
         <p data-el={el.id} data-key={el.key} style={{ fontSize: el.style?.fontSize, margin: "0 0 3mm" }}>
           {v}
         </p>
       );
     }
     case "image":
-      return (
+      return wrap(
         <img
           data-el={el.id}
           src={el.src}
@@ -48,14 +76,14 @@ export function ElementView({ el }: { el: Element }) {
         />
       );
     case "divider":
-      return (
+      return wrap(
         <hr
           data-el={el.id}
           style={{ width: "100%", border: "0", borderTop: "1px solid #999", margin: "2mm 0" }}
         />
       );
     case "bulletList":
-      return (
+      return wrap(
         <ul
           data-el={el.id}
           style={{ margin: "1mm 0 3mm", paddingLeft: "6mm", fontSize: el.style?.fontSize, listStyle: "disc" }}
@@ -66,7 +94,7 @@ export function ElementView({ el }: { el: Element }) {
         </ul>
       );
     case "table":
-      return (
+      return wrap(
         <table
           data-el={el.id}
           style={{ width: "100%", borderCollapse: "collapse", fontSize: el.style?.fontSize, margin: "1mm 0 3mm" }}

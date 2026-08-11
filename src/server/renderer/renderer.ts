@@ -1,5 +1,5 @@
-import type { DocumentSchema, Element, DocumentElement } from "@/domain/schema";
-import { textFontStyle } from "@/domain/typography";
+import type { DocumentSchema, Element, DocumentElement, Theme } from "@/domain/schema";
+import { textStyle, textFontFamily } from "@/domain/typography";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fontAssetsFor } from "@/lib/fonts";
@@ -61,13 +61,16 @@ function flowStyle(el: FlowElement, skipTypography?: boolean): string {
   return parts.join("");
 }
 
-function renderElement(el: Element): string {
+function renderElement(el: Element, theme: Theme): string {
   const base = el.type === "pageBreak" ? "" : flowStyle(el, el.type === "text");
   switch (el.type) {
     case "text": {
-      const { fontSize, fontWeight } = textFontStyle(el);
+      const st = textStyle(el, theme);
       const Tag = ROLE_TAG[el.role ?? "body"];
-      return `<${Tag} data-el="${esc(el.id)}" style="${base};font-size:${fontSize}px;font-weight:${fontWeight};">${esc(el.content)}</${Tag}>`;
+      const family = textFontFamily(el, theme);
+      const ls = st.letterSpacing ? `letter-spacing:${st.letterSpacing}px;` : "";
+      const tf = st.transform === "none" ? "" : `text-transform:${st.transform};`;
+      return `<${Tag} data-el="${esc(el.id)}" style="${base};font-family:'${esc(family)}',sans-serif;font-size:${st.fontSize}px;font-weight:${st.fontWeight};color:${esc(st.color)};line-height:${st.lineHeight};text-align:${st.align};${ls}${tf}">${esc(el.content)}</${Tag}>`;
     }
     case "field": {
       const v = el.value !== undefined ? el.value : el.label;
@@ -107,6 +110,9 @@ function renderElement(el: Element): string {
 function collectFontFamilies(doc: DocumentSchema): string[] {
   const found = new Set<string>();
   if (doc.theme.fontFamily) found.add(doc.theme.fontFamily);
+  if (doc.theme.headingFont) found.add(doc.theme.headingFont);
+  if (doc.theme.subheadingFont) found.add(doc.theme.subheadingFont);
+  if (doc.theme.bodyFont) found.add(doc.theme.bodyFont);
   const walk = (els: readonly DocumentElement[]): void => {
     for (const el of els) {
       if (el.type === "section") {
@@ -121,12 +127,15 @@ function collectFontFamilies(doc: DocumentSchema): string[] {
   return [...found];
 }
 
-function renderDocumentElement(el: DocumentElement): string {
+function renderDocumentElement(el: DocumentElement, theme: Theme): string {
   if (el.type === "section") {
-    const children = el.children.map(renderElement).join("\n");
-    return `<section data-section="${esc(el.id)}"><h2 data-el="${esc(el.id)}-title" style="font-size:16px;font-weight:700;">${esc(el.title)}</h2>\n${children}</section>`;
+    const children = el.children.map((c) => renderElement(c, theme)).join("\n");
+    const st = textStyle({ role: "heading" }, theme);
+    const ls = st.letterSpacing ? `letter-spacing:${st.letterSpacing}px;` : "";
+    const tf = st.transform === "none" ? "" : `text-transform:${st.transform};`;
+    return `<section data-section="${esc(el.id)}"><h2 data-el="${esc(el.id)}-title" style="font-family:'${esc(theme.headingFont || theme.fontFamily)}',sans-serif;font-size:${st.fontSize}px;font-weight:${st.fontWeight};color:${esc(st.color)};line-height:${st.lineHeight};text-align:${st.align};${ls}${tf}">${esc(el.title)}</h2>\n${children}</section>`;
   }
-  return renderElement(el);
+  return renderElement(el, theme);
 }
 
 export function renderHeaderTemplate(doc: DocumentSchema): string {
@@ -150,7 +159,7 @@ export function renderFooterTemplate(doc: DocumentSchema): string {
 export function renderDocument(doc: DocumentSchema): string {
   const p = doc.page;
   const m = p.margins;
-  const elements = doc.elements.map(renderDocumentElement).join("\n");
+  const elements = doc.elements.map((el) => renderDocumentElement(el, doc.theme)).join("\n");
   const fontCss = collectFontFamilies(doc)
     .map((f) => fontFaceCss(f))
     .filter(Boolean)

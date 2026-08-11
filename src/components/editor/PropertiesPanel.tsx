@@ -1,5 +1,7 @@
-import type { DocumentElement, Element, HeaderConfig, TextRole } from "@/domain/schema";
+import type { DocumentElement, Element, HeaderConfig, TextRole, Theme, RoleTypography } from "@/domain/schema";
 import { TEXT_ROLE_DEFAULTS } from "@/domain/typography";
+
+const FONT_OPTIONS = ["Anton", "Montserrat", "Inter", "Arial"];
 
 export function PropertiesPanel({
   element,
@@ -9,8 +11,8 @@ export function PropertiesPanel({
   onMarginsChange,
   header,
   onHeaderChange,
-  themeFont,
-  onThemeFontChange,
+  theme,
+  onThemeChange,
 }: {
   element: DocumentElement | null;
   onChange: (el: DocumentElement) => void;
@@ -19,8 +21,8 @@ export function PropertiesPanel({
   onMarginsChange: (m: { top: number; right: number; bottom: number; left: number }) => void;
   header: HeaderConfig;
   onHeaderChange: (h: HeaderConfig) => void;
-  themeFont: string;
-  onThemeFontChange: (family: string) => void;
+  theme: Theme;
+  onThemeChange: (t: Theme) => void;
 }) {
   const setMargin = (key: "top" | "right" | "bottom" | "left", v: number) =>
     onMarginsChange({ ...margins, [key]: v });
@@ -49,6 +51,22 @@ export function PropertiesPanel({
       ...(element as Extract<Element, { type: "text" }>),
       role,
       style: { ...(element as Extract<Element, { type: "text" }>).style, ...TEXT_ROLE_DEFAULTS[role] },
+    });
+  const setFontFamily = (family: string) =>
+    onChange({
+      ...(element as Extract<Element, { type: "text" }>),
+      style: { ...(element as Extract<Element, { type: "text" }>).style, fontFamily: family || undefined },
+    });
+  const setRoleTypo = (role: "heading" | "subheading" | "body", key: string, value: string | number) =>
+    onThemeChange({
+      ...theme,
+      typography: {
+        ...theme.typography,
+        [role]: {
+          ...theme.typography?.[role],
+          [key]: value === "" ? undefined : value,
+        },
+      },
     });
   return (
     <aside className="w-60 border-l border-neutral-200 bg-white p-3 flex flex-col gap-3 overflow-auto">
@@ -123,19 +141,78 @@ export function PropertiesPanel({
       <div className="text-xs font-medium text-neutral-500 uppercase tracking-wide pt-1 border-t border-neutral-200">
         Theme
       </div>
-      <label className="flex flex-col gap-1 text-sm">
-        Font
-        <select
-          className="border border-neutral-300 rounded p-1"
-          value={themeFont}
-          onChange={(e) => onThemeFontChange(e.target.value)}
-        >
-          <option value="Anton">Anton</option>
-          <option value="Montserrat">Montserrat</option>
-          <option value="Inter">Inter</option>
-          <option value="Arial">Arial</option>
-        </select>
-      </label>
+      {(
+        [
+          ["heading", "Heading font"],
+          ["subheading", "Subheading font"],
+          ["body", "Body font"],
+        ] as const
+      ).map(([role, label]) => (
+        <label key={role} className="flex flex-col gap-1 text-sm">
+          {label}
+          <select
+            className="border border-neutral-300 rounded p-1"
+            value={theme[`${role}Font` as const] ?? theme.fontFamily}
+            onChange={(e) => onThemeChange({ ...theme, [`${role}Font`]: e.target.value })}
+          >
+            <option value="Anton">Anton</option>
+            <option value="Montserrat">Montserrat</option>
+            <option value="Inter">Inter</option>
+            <option value="Arial">Arial</option>
+          </select>
+        </label>
+      ))}
+      <div className="text-xs font-medium text-neutral-500 uppercase tracking-wide pt-1 border-t border-neutral-200">
+        Role typography
+      </div>
+      {(["heading", "subheading", "body"] as const).map((role) => {
+        const typo: RoleTypography = theme.typography?.[role] ?? {};
+        const roles: { key: keyof RoleTypography; label: string; type?: "number" | "color" | "select"; options?: string[] }[] = [
+          { key: "fontSize", label: "Size (px)", type: "number" },
+          { key: "fontWeight", label: "Weight", type: "number" },
+          { key: "color", label: "Color", type: "color" },
+          { key: "lineHeight", label: "Line height", type: "number" },
+          { key: "letterSpacing", label: "Letter spacing", type: "number" },
+          { key: "align", label: "Align", type: "select", options: ["left", "center", "right"] },
+          { key: "transform", label: "Transform", type: "select", options: ["none", "uppercase", "lowercase", "capitalize"] },
+        ];
+        return (
+          <div key={role} className="flex flex-col gap-1 border border-neutral-200 rounded p-2">
+            <div className="text-xs font-semibold capitalize">{role}</div>
+            {roles.map(({ key, label, type, options }) =>
+              type === "select" ? (
+                <label key={key} className="flex items-center justify-between gap-2 text-sm">
+                  <span>{label}</span>
+                  <select
+                    className="border border-neutral-300 rounded p-0.5 text-xs"
+                    value={(typo[key] ?? "") as string}
+                    onChange={(e) => setRoleTypo(role, key, e.target.value)}
+                  >
+                    <option value="">Default</option>
+                    {options!.map((o) => (
+                      <option key={o} value={o}>
+                        {o}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <label key={key} className="flex items-center justify-between gap-2 text-sm">
+                  <span>{label}</span>
+                  <input
+                    type={type}
+                    className="border border-neutral-300 rounded p-0.5 text-xs w-20"
+                    value={(typo[key] ?? "") as string}
+                    onChange={(e) =>
+                      setRoleTypo(role, key, type === "number" ? (e.target.value === "" ? "" : Number(e.target.value)) : e.target.value)
+                    }
+                  />
+                </label>
+              )
+            )}
+          </div>
+        );
+      })}
       {element ? (
         <>
           <div className="text-xs font-medium text-neutral-500 uppercase tracking-wide pt-1 border-t border-neutral-200">
@@ -163,6 +240,20 @@ export function PropertiesPanel({
               <option value="heading">Heading</option>
               <option value="subheading">Subheading</option>
               <option value="body">Body</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            Font family
+            <select
+              className="border border-neutral-300 rounded p-1"
+              value={element.style?.fontFamily ?? theme[`${(element as Extract<Element, { type: "text" }>).role}Font` as const] ?? theme.fontFamily}
+              onChange={(e) => setFontFamily(e.target.value)}
+            >
+              <option value="">Theme</option>
+              <option value="Anton">Anton</option>
+              <option value="Montserrat">Montserrat</option>
+              <option value="Inter">Inter</option>
+              <option value="Arial">Arial</option>
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm">

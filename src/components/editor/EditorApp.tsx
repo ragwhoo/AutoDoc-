@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { DocumentSchema } from "@/domain/schema";
+import type { DocumentSchema, Element } from "@/domain/schema";
 import { parseDocument } from "@/domain/validation";
 import { demoDocument } from "@/lib/demo";
 import { loadStored, saveStored, clearStored, loadPresets, savePreset, deletePreset, type Preset } from "@/lib/storage";
@@ -16,6 +16,47 @@ import { ImportPdfModal } from "./ImportPdfModal";
 
 type View = "visual" | "json";
 type Mode = "editor" | "generate";
+
+function findElement(
+  elements: DocumentSchema["elements"],
+  id: string | null
+): DocumentSchema["elements"][number] | null {
+  if (!id) return null;
+  for (const el of elements) {
+    if (el.id === id) return el;
+    if (el.type === "section") {
+      const found = el.children.find((c) => c.id === id);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+function replaceElement(
+  elements: DocumentSchema["elements"],
+  el: DocumentSchema["elements"][number]
+): DocumentSchema["elements"] {
+  return elements.map((e) => {
+    if (e.id === el.id) return el;
+    if (e.type === "section") {
+      return {
+        ...e,
+        children: e.children.map((c) => (c.id === el.id ? (el as Element) : c)),
+      };
+    }
+    return e;
+  });
+}
+
+function removeElement(elements: DocumentSchema["elements"], id: string): DocumentSchema["elements"] {
+  const removed = elements.filter((e) => e.id !== id);
+  const out: DocumentSchema["elements"] = [];
+  for (const e of removed) {
+    if (e.type === "section") out.push({ ...e, children: e.children.filter((c) => c.id !== id) });
+    else out.push(e);
+  }
+  return out;
+}
 
 export default function EditorApp() {
   const [doc, setDoc] = useState<DocumentSchema>(() => demoDocument());
@@ -95,7 +136,7 @@ export default function EditorApp() {
   }, [doc]);
 
   const selected = useMemo(
-    () => doc.elements.find((e) => e.id === selectedId) ?? null,
+    () => findElement(doc.elements, selectedId) ?? null,
     [doc, selectedId]
   );
 
@@ -219,12 +260,8 @@ export default function EditorApp() {
                   }
                 >
                   {doc.elements.map((el) => (
-                    <div
-                      key={el.id}
-                      onClick={() => setSelectedId(el.id)}
-                      className={selectedId === el.id ? "ring-2 ring-neutral-400" : ""}
-                    >
-                      <DocumentElementView el={el} />
+                    <div key={el.id}>
+                      <DocumentElementView el={el} theme={doc.theme} onSelect={setSelectedId} selectedId={selectedId} />
                     </div>
                   ))}
                 </A4Canvas>
@@ -237,12 +274,12 @@ export default function EditorApp() {
               onChange={(el) =>
                 updateDoc({
                   ...doc,
-                  elements: doc.elements.map((e) => (e.id === el.id ? el : e)),
+                  elements: replaceElement(doc.elements, el),
                 })
               }
               onDelete={(id) => {
                 if (selectedId === id) setSelectedId(null);
-                updateDoc({ ...doc, elements: doc.elements.filter((e) => e.id !== id) });
+                updateDoc({ ...doc, elements: removeElement(doc.elements, id) });
               }}
               margins={doc.page.margins}
               onMarginsChange={(m) =>
@@ -250,10 +287,8 @@ export default function EditorApp() {
               }
               header={doc.header}
               onHeaderChange={(h) => updateDoc({ ...doc, header: h })}
-              themeFont={doc.theme.fontFamily}
-              onThemeFontChange={(family) =>
-                updateDoc({ ...doc, theme: { ...doc.theme, fontFamily: family } })
-              }
+              theme={doc.theme}
+              onThemeChange={(t) => updateDoc({ ...doc, theme: t })}
             />
           </div>
           <AiPanel document={doc} onApplied={updateDoc} onError={setError} />
