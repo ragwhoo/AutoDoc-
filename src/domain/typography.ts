@@ -1,4 +1,4 @@
-import type { TextRole, Element } from "./schema";
+import type { TextRole } from "./schema";
 
 export const TEXT_ROLE_DEFAULTS: Record<
   TextRole,
@@ -11,7 +11,7 @@ export const TEXT_ROLE_DEFAULTS: Record<
 
 export function textFontStyle(el: {
   role: TextRole;
-  style?: Pick<NonNullable<Element["style"]>, "fontSize" | "fontWeight">;
+  style?: { fontSize?: number; fontWeight?: number };
 }): { fontSize: number; fontWeight: number } {
   const def = TEXT_ROLE_DEFAULTS[el.role];
   return {

@@ -1,19 +1,31 @@
-import type { Element } from "@/domain/schema";
+import type { Element, TextRole } from "@/domain/schema";
+import { textFontStyle } from "@/domain/typography";
+
+const ROLE_TAG: Record<TextRole, "h3" | "h4" | "p"> = {
+  heading: "h3",
+  subheading: "h4",
+  body: "p",
+};
 
 export function ElementView({ el }: { el: Element }) {
   switch (el.type) {
-    case "heading":
+    case "text": {
+      const { fontSize, fontWeight } = textFontStyle(el);
+      const Tag = ROLE_TAG[el.role];
       return (
-        <h3 data-el={el.id} style={{ fontFamily: el.style?.fontFamily, fontWeight: el.style?.fontWeight, fontSize: el.style?.fontSize, margin: "0 0 3mm" }}>
+        <Tag
+          data-el={el.id}
+          style={{
+            fontFamily: el.style?.fontFamily,
+            fontSize,
+            fontWeight,
+            margin: "0 0 3mm",
+          }}
+        >
           {el.content}
-        </h3>
+        </Tag>
       );
-    case "text":
-      return (
-        <p data-el={el.id} style={{ fontFamily: el.style?.fontFamily, fontSize: el.style?.fontSize, margin: "0 0 3mm" }}>
-          {el.content}
-        </p>
-      );
+    }
     case "field": {
       const v = el.value ?? el.label;
       return (
