@@ -22,16 +22,13 @@ const StyleSchema = z
 
 const baseStyle = { position: PositionSchema.optional(), style: StyleSchema.optional() };
 
-export const HeadingElement = z.object({
-  id: z.string().min(1),
-  type: z.literal("heading"),
-  content: z.string(),
-  ...baseStyle,
-});
+export const TextRoleSchema = z.enum(["heading", "subheading", "body"]);
+export type TextRole = z.infer<typeof TextRoleSchema>;
 
 export const TextElement = z.object({
   id: z.string().min(1),
   type: z.literal("text"),
+  role: TextRoleSchema.default("body"),
   content: z.string(),
   ...baseStyle,
 });
@@ -79,7 +76,6 @@ export const PageBreakElement = z.object({
 });
 
 export const ElementSchema = z.discriminatedUnion("type", [
-  HeadingElement,
   TextElement,
   FieldElement,
   ImageElement,
@@ -99,7 +95,6 @@ export const SectionElement = z.object({
 export type SectionElement = z.infer<typeof SectionElement>;
 
 export const DocumentElementSchema = z.discriminatedUnion("type", [
-  HeadingElement,
   TextElement,
   FieldElement,
   ImageElement,
