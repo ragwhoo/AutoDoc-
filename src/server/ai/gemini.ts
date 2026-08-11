@@ -72,19 +72,20 @@ Do NOT reduce substantive information into one-sentence summaries.
 
 Do NOT use bullet lists when the information requires explanation.
 
-HEADINGS:
+HEADINGS AND SUBHEADINGS:
 
-Use "heading" elements to establish hierarchy.
+Use "text" elements with role "heading" to establish major hierarchy.
 
 Use headings for:
 
 - Major sections
-- Meaningful subsections
 - Important document titles
 
-Do NOT create headings for individual sentences, facts, or bullet points.
+Use role "subheading" for meaningful subsections.
 
-Use heading levels if supported by the schema.
+Use role "body" (or omit the role field) for normal prose paragraphs.
+
+Do NOT create headings for individual sentences, facts, or bullet points.
 
 LISTS:
 
@@ -297,23 +298,12 @@ const POSITION_SCHEMA = {
   required: ["x", "y", "unit"],
 };
 
-const HEADING_SCHEMA = {
-  type: "object",
-  properties: {
-    id: { type: "string" },
-    type: { type: "string", enum: ["heading"] },
-    content: { type: "string" },
-    position: POSITION_SCHEMA,
-    style: STYLE_SCHEMA,
-  },
-  required: ["id", "type", "content"],
-};
-
 const TEXT_SCHEMA = {
   type: "object",
   properties: {
     id: { type: "string" },
     type: { type: "string", enum: ["text"] },
+    role: { type: "string", enum: ["heading", "subheading", "body"] },
     content: { type: "string" },
     position: POSITION_SCHEMA,
     style: STYLE_SCHEMA,
@@ -394,7 +384,6 @@ const TABLE_SCHEMA = {
 
 const LEAF_SCHEMA = {
   anyOf: [
-    HEADING_SCHEMA,
     TEXT_SCHEMA,
     FIELD_SCHEMA,
     IMAGE_SCHEMA,
@@ -418,7 +407,6 @@ const SECTION_SCHEMA = {
 
 const ELEMENT_SCHEMA = {
   anyOf: [
-    HEADING_SCHEMA,
     TEXT_SCHEMA,
     FIELD_SCHEMA,
     IMAGE_SCHEMA,
