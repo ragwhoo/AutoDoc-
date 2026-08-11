@@ -14,14 +14,24 @@ export function demoDocument(): DocumentSchema {
     elements: [
       {
         id: "title",
-        type: "heading",
+        type: "text",
+        role: "heading",
         content: "Employee Onboarding",
         position: { x: 0, y: 0, unit: "mm" },
         style: { fontSize: 32, fontWeight: 400, fontFamily: "Anton" },
       },
       {
+        id: "subtitle",
+        type: "text",
+        role: "subheading",
+        content: "Welcome to Northstar",
+        position: { x: 0, y: 0, unit: "mm" },
+        style: { fontSize: 16, fontWeight: 600, fontFamily: "Montserrat" },
+      },
+      {
         id: "welcome",
         type: "text",
+        role: "body",
         content: "Welcome to the team. This paragraph introduces the onboarding program and what to expect in the coming days.",
         position: { x: 0, y: 0, unit: "mm" },
         style: { fontSize: 12 },
