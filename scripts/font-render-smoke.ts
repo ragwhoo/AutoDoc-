@@ -14,7 +14,8 @@ const doc = parseDocument({
   elements: [
     {
       id: "title",
-      type: "heading",
+      type: "text",
+      role: "heading",
       content: "Showcase",
       position: { x: 20, y: 30, unit: "mm" },
       style: { fontSize: 32, fontWeight: 400, fontFamily: "Anton" },

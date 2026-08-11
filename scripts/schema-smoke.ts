@@ -12,9 +12,9 @@ function main() {
     header: { enabled: false, pageNumbers: false },
     footer: { enabled: false, pageNumbers: false },
     elements: [
-      { id: "h1", type: "heading", content: "Title", position: { x: 0, y: 0, unit: "mm" } },
+      { id: "h1", type: "text", role: "heading", content: "Title", position: { x: 0, y: 0, unit: "mm" } },
       { id: "pb", type: "pageBreak" },
-      { id: "h2", type: "heading", content: "Page 2", position: { x: 0, y: 0, unit: "mm" } },
+      { id: "h2", type: "text", role: "heading", content: "Page 2", position: { x: 0, y: 0, unit: "mm" } },
     ],
   });
   console.assert(ok.ok, "document with pageBreak should validate");

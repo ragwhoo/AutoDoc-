@@ -58,7 +58,7 @@ function text(id: string, content: string) {
   return { id, type: "text" as const, content, position: { x: 0, y: 0, unit: "mm" as const }, style: { fontSize: 12 } };
 }
 function heading(id: string, content: string) {
-  return { id, type: "heading" as const, content, position: { x: 0, y: 0, unit: "mm" as const }, style: { fontSize: 16, fontWeight: 700 } };
+  return { id, type: "text" as const, role: "heading" as const, content, position: { x: 0, y: 0, unit: "mm" as const }, style: { fontSize: 16, fontWeight: 700 } };
 }
 function bulletList(id: string, items: string[]) {
   return { id, type: "bulletList" as const, items, position: { x: 0, y: 0, unit: "mm" as const }, style: { fontSize: 12 } };
@@ -136,7 +136,7 @@ async function main() {
     const doc = {
       ...base,
       elements: [
-        { id: "t", type: "heading" as const, content: "Onboarding", position: { x: 0, y: 0, unit: "mm" as const }, style: { fontSize: 24, fontWeight: 700 } },
+        { id: "t", type: "text" as const, role: "heading" as const, content: "Onboarding", position: { x: 0, y: 0, unit: "mm" as const }, style: { fontSize: 24, fontWeight: 700 } },
         { id: "n", type: "field" as const, label: "Name", key: "name", value: "Rahul", position: { x: 0, y: 0, unit: "mm" as const }, style: { fontSize: 12 } },
         { id: "d", type: "divider" as const, position: { x: 0, y: 0, unit: "mm" as const } },
         { id: "w", type: "text" as const, content: "Welcome to the team.", position: { x: 0, y: 0, unit: "mm" as const }, style: { fontSize: 12 } },

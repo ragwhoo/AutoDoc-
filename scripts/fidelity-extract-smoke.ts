@@ -9,7 +9,7 @@ function main() {
     footer: { enabled: false, pageNumbers: false },
     elements: [
       { id: "sec", type: "section", title: "Commercial Terms", children: [
-        { id: "h", type: "heading", content: "Payment Schedule" },
+        { id: "h", type: "text", role: "heading", content: "Payment Schedule" },
         { id: "t", type: "text", content: "Northstar invoices monthly." },
         { id: "f", type: "field", label: "Representative Name", key: "rep", value: "Raghu" },
         { id: "b", type: "bulletList", items: ["Deliverable A", "Deliverable B"] },

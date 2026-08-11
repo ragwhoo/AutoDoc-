@@ -12,7 +12,7 @@ function main() {
       { id: "t2", type: "text", content: "world", position: { x: 12, y: 34, unit: "mm" } },
       {
         id: "sec", type: "section", title: "S", children: [
-          { id: "h1", type: "heading", content: "Head" },
+          { id: "h1", type: "text", role: "heading", content: "Head" },
           { id: "img", type: "image", src: "x.png" },
         ],
       },
@@ -36,7 +36,7 @@ function main() {
   console.assert(sec.position === undefined, "section should not get a position");
   const h1 = sec.children.find((c: any) => c.id === "h1");
   console.assert(h1.position && h1.position.x === 0 && h1.position.y === 0,
-    "nested heading without position should be normalized");
+    "nested text without position should be normalized");
   const img = sec.children.find((c: any) => c.id === "img");
   console.assert(img.position && img.position.x === 0 && img.position.y === 0,
     "image without position should get default so editor works");

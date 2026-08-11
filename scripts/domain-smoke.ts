@@ -14,7 +14,8 @@ const doc = {
   elements: [
     {
       id: "title",
-      type: "heading",
+      type: "text",
+      role: "heading",
       content: "Employee Onboarding",
       position: { x: 20, y: 30, unit: "mm" },
       style: { fontSize: 24, fontWeight: 700 },
