@@ -26,8 +26,30 @@ export function normalizeDocument(input: DocumentSchema): DocumentSchema {
   };
 }
 
+function migrateTextRoles(input: unknown): unknown {
+  if (input == null || typeof input !== "object") return input;
+  const root = input as { elements?: unknown };
+  if (!Array.isArray(root.elements)) return input;
+  const migrateEl = (el: any): any => {
+    if (el && typeof el === "object") {
+      if (el.type === "heading") {
+        return { ...el, type: "text", role: "heading" };
+      }
+      if (el.type === "text" && el.role === undefined) {
+        return { ...el, role: "body" };
+      }
+      if (el.type === "section" && Array.isArray(el.children)) {
+        return { ...el, children: el.children.map(migrateEl) };
+      }
+    }
+    return el;
+  };
+  return { ...root, elements: root.elements.map(migrateEl) };
+}
+
 export function parseDocument(input: unknown): ValidationResult {
-  const res = DocumentSchema.safeParse(input);
+  const migrated = migrateTextRoles(input);
+  const res = DocumentSchema.safeParse(migrated);
   if (!res.success) return { ok: false, errors: res.error.issues.map((i) => i.message) };
   return { ok: true, data: normalizeDocument(res.data) };
 }
