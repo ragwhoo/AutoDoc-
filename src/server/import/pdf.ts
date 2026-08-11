@@ -105,7 +105,7 @@ export async function importPdf(
     );
   }
 
-  let pages: PdfPage[] = [];
+  const pages: PdfPage[] = [];
   let used = 0;
   for (const p of allPages) {
     if (used + p.text.length > MAX_TEXT_CHARS && pages.length > 0) break;

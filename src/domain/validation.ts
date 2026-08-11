@@ -30,19 +30,20 @@ function migrateTextRoles(input: unknown): unknown {
   if (input == null || typeof input !== "object") return input;
   const root = input as { elements?: unknown };
   if (!Array.isArray(root.elements)) return input;
-  const migrateEl = (el: any): any => {
-    if (el && typeof el === "object") {
-      if (el.type === "heading") {
-        return { ...el, type: "text", role: "heading" };
+  const migrateEl = (el: unknown): Record<string, unknown> => {
+    if (el && typeof el === "object" && !Array.isArray(el)) {
+      const obj = el as Record<string, unknown>;
+      if (obj.type === "heading") {
+        return { ...obj, type: "text", role: "heading" };
       }
-      if (el.type === "text" && el.role === undefined) {
-        return { ...el, role: "body" };
+      if (obj.type === "text" && obj.role === undefined) {
+        return { ...obj, role: "body" };
       }
-      if (el.type === "section" && Array.isArray(el.children)) {
-        return { ...el, children: el.children.map(migrateEl) };
+      if (obj.type === "section" && Array.isArray(obj.children)) {
+        return { ...obj, children: obj.children.map(migrateEl) };
       }
     }
-    return el;
+    return el as Record<string, unknown>;
   };
   return { ...root, elements: root.elements.map(migrateEl) };
 }
