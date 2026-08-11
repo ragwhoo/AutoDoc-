@@ -1,9 +1,16 @@
 import type { DocumentSchema, Element, DocumentElement } from "@/domain/schema";
+import { textFontStyle } from "@/domain/typography";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fontAssetsFor } from "@/lib/fonts";
 
 const MM = 3.7795; // px per mm
+
+const ROLE_TAG: Record<"heading" | "subheading" | "body", "h3" | "h4" | "p"> = {
+  heading: "h3",
+  subheading: "h4",
+  body: "p",
+};
 
 const FONT_DIR = join(process.cwd(), "public", "fonts");
 
@@ -51,23 +58,24 @@ function flowStyle(el: FlowElement): string {
 }
 
 function renderElement(el: Element): string {
-  const style = el.type === "pageBreak" ? "" : flowStyle(el);
+  const base = el.type === "pageBreak" ? "" : flowStyle(el);
   switch (el.type) {
-    case "heading":
-      return `<h3 data-el="${esc(el.id)}" style="${style}">${esc(el.content)}</h3>`;
-    case "text":
-      return `<p data-el="${esc(el.id)}" style="${style}">${esc(el.content)}</p>`;
+    case "text": {
+      const { fontSize, fontWeight } = textFontStyle(el);
+      const Tag = ROLE_TAG[el.role];
+      return `<${Tag} data-el="${esc(el.id)}" style="${base};font-size:${fontSize}px;font-weight:${fontWeight};">${esc(el.content)}</${Tag}>`;
+    }
     case "field": {
       const v = el.value !== undefined ? el.value : el.label;
-      return `<p data-el="${esc(el.id)}" data-key="${esc(el.key)}" style="${style}">${esc(v)}</p>`;
+      return `<p data-el="${esc(el.id)}" data-key="${esc(el.key)}" style="${base}">${esc(v)}</p>`;
     }
     case "image":
-      return `<img data-el="${esc(el.id)}" src="${esc(el.src)}" alt="${esc(el.alt ?? "")}" style="${style}" />`;
+      return `<img data-el="${esc(el.id)}" src="${esc(el.src)}" alt="${esc(el.alt ?? "")}" style="${base}" />`;
     case "divider":
-      return `<hr data-el="${esc(el.id)}" style="${style}border:0;border-top:1px solid #999;margin:2mm 0;" />`;
+      return `<hr data-el="${esc(el.id)}" style="${base}border:0;border-top:1px solid #999;margin:2mm 0;" />`;
     case "bulletList": {
       const items = el.items.map((i) => `<li>${esc(i)}</li>`).join("");
-      return `<ul data-el="${esc(el.id)}" style="${style};margin:1mm 0;padding-left:6mm;list-style:disc;">${items}</ul>`;
+      return `<ul data-el="${esc(el.id)}" style="${base};margin:1mm 0;padding-left:6mm;list-style:disc;">${items}</ul>`;
     }
     case "table": {
       const rows = el.rows
@@ -83,7 +91,7 @@ function renderElement(el: Element): string {
               .join("")}</tr>`
         )
         .join("");
-      return `<table data-el="${esc(el.id)}" style="${style};border-collapse:collapse;margin:1mm 0;width:100%;"><thead>${
+      return `<table data-el="${esc(el.id)}" style="${base};border-collapse:collapse;margin:1mm 0;width:100%;"><thead>${
         el.rows[0] ? `<tr>${el.rows[0].map((c) => `<th style="border:1px solid #999;padding:1.5mm 2mm;text-align:left;background:#f3f3f3;">${esc(c)}</th>`).join("")}</tr>` : ""
       }</thead><tbody>${el.rows.slice(1).map((r) => `<tr>${r.map((c) => `<td style="border:1px solid #999;padding:1.5mm 2mm;text-align:left;vertical-align:top;">${esc(c)}</td>`).join("")}</tr>`).join("")      }</tbody></table>`;
     }
@@ -172,7 +180,7 @@ h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
 
 /* Paragraphs behave like real prose with sensible orphan/widow control. */
 p { margin: 0 0 3mm 0; orphans: 3; widows: 3; text-align: left; }
-h3 { margin: 2mm 0 1mm 0; }
+h3, h4 { margin: 2mm 0 1mm 0; }
 
 /* Lists flow naturally. */
 ul { margin: 1mm 0 3mm 0; padding-left: 6mm; }
