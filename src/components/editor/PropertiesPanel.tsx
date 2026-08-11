@@ -1,4 +1,5 @@
-import type { DocumentElement, Element, HeaderConfig } from "@/domain/schema";
+import type { DocumentElement, Element, HeaderConfig, TextRole } from "@/domain/schema";
+import { TEXT_ROLE_DEFAULTS } from "@/domain/typography";
 
 export function PropertiesPanel({
   element,
@@ -42,7 +43,13 @@ export function PropertiesPanel({
       logo: header.logo ? { ...header.logo, align } : { src: "", align },
     });
   const isLeaf = (el: DocumentElement): el is Element => el.type !== "section";
-  const setContent = (content: string) => onChange({ ...(element as Extract<Element, { type: "heading" }>), content });
+  const setContent = (content: string) => onChange({ ...(element as Extract<Element, { type: "text" }>), content });
+  const setRole = (role: TextRole) =>
+    onChange({
+      ...(element as Extract<Element, { type: "text" }>),
+      role,
+      style: { ...(element as Extract<Element, { type: "text" }>).style, ...TEXT_ROLE_DEFAULTS[role] },
+    });
   return (
     <aside className="w-60 border-l border-neutral-200 bg-white p-3 flex flex-col gap-3 overflow-auto">
       <div className="text-xs font-medium text-neutral-500 uppercase tracking-wide">
@@ -144,15 +151,51 @@ export function PropertiesPanel({
           />
         </label>
       ) : null}
-      {element.type === "heading" || element.type === "text" ? (
-        <label className="flex flex-col gap-1 text-sm">
-          Content
-          <textarea
-            className="border border-neutral-300 rounded p-1"
-            value={element.content}
-            onChange={(e) => setContent(e.target.value)}
-          />
-        </label>
+      {element.type === "text" ? (
+        <>
+          <label className="flex flex-col gap-1 text-sm">
+            Role
+            <select
+              className="border border-neutral-300 rounded p-1"
+              value={element.role}
+              onChange={(e) => setRole(e.target.value as TextRole)}
+            >
+              <option value="heading">Heading</option>
+              <option value="subheading">Subheading</option>
+              <option value="body">Body</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            Content
+            <textarea
+              className="border border-neutral-300 rounded p-1"
+              value={element.content}
+              onChange={(e) => setContent(e.target.value)}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            Font size (px)
+            <input
+              type="number"
+              className="border border-neutral-300 rounded p-1"
+              value={element.style?.fontSize ?? TEXT_ROLE_DEFAULTS[element.role].fontSize}
+              onChange={(e) =>
+                onChange({ ...element, style: { ...element.style, fontSize: Number(e.target.value) } })
+              }
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            Font weight
+            <input
+              type="number"
+              className="border border-neutral-300 rounded p-1"
+              value={element.style?.fontWeight ?? TEXT_ROLE_DEFAULTS[element.role].fontWeight}
+              onChange={(e) =>
+                onChange({ ...element, style: { ...element.style, fontWeight: Number(e.target.value) } })
+              }
+            />
+          </label>
+        </>
       ) : null}
       {element.type === "field" ? (
         <>
