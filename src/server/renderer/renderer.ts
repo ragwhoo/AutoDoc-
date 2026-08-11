@@ -62,7 +62,7 @@ function renderElement(el: Element): string {
   switch (el.type) {
     case "text": {
       const { fontSize, fontWeight } = textFontStyle(el);
-      const Tag = ROLE_TAG[el.role];
+      const Tag = ROLE_TAG[el.role ?? "body"];
       return `<${Tag} data-el="${esc(el.id)}" style="${base};font-size:${fontSize}px;font-weight:${fontWeight};">${esc(el.content)}</${Tag}>`;
     }
     case "field": {

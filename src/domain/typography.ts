@@ -10,10 +10,10 @@ export const TEXT_ROLE_DEFAULTS: Record<
 };
 
 export function textFontStyle(el: {
-  role: TextRole;
+  role?: TextRole;
   style?: { fontSize?: number; fontWeight?: number };
 }): { fontSize: number; fontWeight: number } {
-  const def = TEXT_ROLE_DEFAULTS[el.role];
+  const def = TEXT_ROLE_DEFAULTS[el.role ?? "body"];
   return {
     fontSize: el.style?.fontSize ?? def.fontSize,
     fontWeight: el.style?.fontWeight ?? def.fontWeight,
