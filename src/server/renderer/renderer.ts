@@ -45,11 +45,15 @@ function toPx(mm: number): string {
 type FlowElement = Exclude<Element, { type: "pageBreak" }>;
 
 // Flow typography from an element's style. Position is ignored for flow content.
-function flowStyle(el: FlowElement): string {
+// For text elements, fontSize/fontWeight come from the role via textFontStyle, so
+// they're skipped here to avoid duplicate declarations.
+function flowStyle(el: FlowElement, skipTypography?: boolean): string {
   const s = el.style ?? {};
   const parts: string[] = [];
-  if (s.fontSize) parts.push(`font-size:${s.fontSize}px;`);
-  if (s.fontWeight) parts.push(`font-weight:${s.fontWeight};`);
+  if (!skipTypography) {
+    if (s.fontSize) parts.push(`font-size:${s.fontSize}px;`);
+    if (s.fontWeight) parts.push(`font-weight:${s.fontWeight};`);
+  }
   if (s.fontFamily) parts.push(`font-family:'${esc(s.fontFamily)}',sans-serif;`);
   if (s.color) parts.push(`color:${esc(s.color)};`);
   if (s.align) parts.push(`text-align:${s.align};`);
@@ -58,7 +62,7 @@ function flowStyle(el: FlowElement): string {
 }
 
 function renderElement(el: Element): string {
-  const base = el.type === "pageBreak" ? "" : flowStyle(el);
+  const base = el.type === "pageBreak" ? "" : flowStyle(el, el.type === "text");
   switch (el.type) {
     case "text": {
       const { fontSize, fontWeight } = textFontStyle(el);

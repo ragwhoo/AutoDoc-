@@ -16,15 +16,15 @@ export function ComponentsPanel({ onAdd }: { onAdd: (el: DocumentElement) => voi
   }[] = [
     {
       label: "Heading",
-      make: () => ({ type: "text", role: "heading", content: "New Heading", style: { fontSize: 24, fontWeight: 700 } }),
+      make: () => ({ type: "text", role: "heading", content: "New Heading" }),
     },
     {
       label: "Subheading",
-      make: () => ({ type: "text", role: "subheading", content: "New Subheading", style: { fontSize: 16, fontWeight: 600 } }),
+      make: () => ({ type: "text", role: "subheading", content: "New Subheading" }),
     },
     {
       label: "Body",
-      make: () => ({ type: "text", role: "body", content: "Paragraph text", style: { fontSize: 12 } }),
+      make: () => ({ type: "text", role: "body", content: "Paragraph text" }),
     },
     {
       label: "Field",
