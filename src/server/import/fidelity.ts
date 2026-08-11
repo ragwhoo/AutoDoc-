@@ -39,7 +39,6 @@ export function extractAllText(document: DocumentSchema): string {
 
 function collectElementText(el: DocumentElement, parts: string[]): void {
   switch (el.type) {
-    case "heading":
     case "text":
       parts.push(el.content);
       break;
