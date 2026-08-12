@@ -37,6 +37,11 @@ export function Toolbar({
   return (
     <header className="flex items-center justify-between px-4 py-2 bg-[var(--color-surface)] border-b border-[var(--color-border-subtle)]">
       <div className="flex items-center gap-3">
+        <Link href="/" className="flex items-center gap-1 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors" title="Back to projects">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="15,18 9,12 15,6" />
+          </svg>
+        </Link>
         <Link href="/" className="flex items-center gap-2">
           <img src="/forme.svg" alt="Forme logo" className="h-14 w-14 -ml-2 object-contain" />
           <div className="text-base font-semibold text-[var(--color-text-primary)]">Forme</div>

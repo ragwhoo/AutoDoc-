@@ -6,10 +6,10 @@ export async function GET() {
   try {
     await ensureSchema();
     const rows = (await query()`
-      SELECT id, name, updated_at FROM projects ORDER BY updated_at DESC
-    `) as Array<{ id: string; name: string; updated_at: string }>;
+      SELECT id, name, document, updated_at FROM projects ORDER BY updated_at DESC
+    `) as unknown as Array<{ id: string; name: string; document: DocumentSchema; updated_at: string }>;
     return NextResponse.json(
-      rows.map((r) => ({ id: r.id, name: r.name, updatedAt: r.updated_at }))
+      rows.map((r) => ({ id: r.id, name: r.name, document: r.document, updatedAt: r.updated_at }))
     );
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Failed to load projects" }, { status: 500 });

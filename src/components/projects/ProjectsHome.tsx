@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
+import { DocumentPreview } from "./DocumentPreview";
 import type { DocumentSchema } from "@/domain/schema";
-import { demoDocument } from "@/lib/demo";
+import { emptyDocument } from "@/lib/demo";
 
 interface ProjectSummary {
   id: string;
   name: string;
+  document: DocumentSchema;
   updatedAt: string;
 }
 
@@ -18,8 +20,13 @@ export function ProjectsHome() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [search, setSearch] = useState("");
   const router = useRouter();
   const { toast } = useToast();
+
+  const filtered = projects.filter((p) =>
+    p.name.toLowerCase().includes(search.trim().toLowerCase())
+  );
 
   const load = () => {
     setLoading(true);
@@ -81,11 +88,43 @@ export function ProjectsHome() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="primary" size="sm" onClick={() => createProject(demoDocument())} disabled={creating} loading={creating}>
+          <Button variant="primary" size="sm" onClick={() => createProject(emptyDocument())} disabled={creating} loading={creating}>
             New project
           </Button>
         </div>
       </header>
+
+      <section className="relative overflow-hidden bg-cover bg-center" style={{ backgroundImage: "url(/herobg.svg)" }}>
+        <div className="relative z-10 px-8 py-16 text-center">
+          <h2 className="text-3xl md:text-4xl font-bold text-[var(--color-text-primary)] mb-3">
+            Create beautiful documents
+          </h2>
+          <p className="text-[var(--color-text-secondary)] max-w-xl mx-auto mb-8">
+            Draft, design, and export professional documents with AI assistance.
+          </p>
+          <div className="max-w-xl mx-auto relative">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="var(--color-text-muted)"
+              strokeWidth="2"
+              className="absolute left-4 top-1/2 -translate-y-1/2"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search your documents…"
+              className="w-full pl-11 pr-4 h-12 text-sm bg-[var(--color-surface)] border border-[var(--color-border)] rounded-full shadow-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)] focus:border-transparent transition-all"
+            />
+          </div>
+        </div>
+      </section>
 
       <main className="px-8 py-8">
         {error && (
@@ -113,20 +152,31 @@ export function ProjectsHome() {
             </div>
             <h2 className="text-lg font-semibold text-[var(--color-text-primary)] mb-1">No projects yet</h2>
             <p className="text-sm text-[var(--color-text-secondary)] mb-5">Create your first document to get started.</p>
-            <Button variant="primary" size="sm" onClick={() => createProject(demoDocument())} disabled={creating} loading={creating}>
+            <Button variant="primary" size="sm" onClick={() => createProject(emptyDocument())} disabled={creating} loading={creating}>
               Create project
             </Button>
           </div>
+        ) : filtered.length === 0 ? (
+          <div className="text-center py-20">
+            <h2 className="text-lg font-semibold text-[var(--color-text-primary)] mb-1">No results</h2>
+            <p className="text-sm text-[var(--color-text-secondary)]">No documents match "{search}".</p>
+          </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {projects.map((p) => (
+            {filtered.map((p) => (
               <div key={p.id} className="group bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius-lg)] overflow-hidden hover:shadow-lg transition-shadow">
                 <Link href={`/editor/${p.id}`} className="block">
-                  <div className="aspect-[3/4] bg-[var(--color-surface-hover)] flex items-center justify-center">
-                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-muted)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-                      <polyline points="14,2 14,8 20,8" />
-                    </svg>
+                  <div className="aspect-[3/4] bg-[var(--color-surface-hover)] overflow-hidden">
+                    {p.document ? (
+                      <DocumentPreview document={p.document} />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-muted)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                          <polyline points="14,2 14,8 20,8" />
+                        </svg>
+                      </div>
+                    )}
                   </div>
                   <div className="p-3 border-t border-[var(--color-border-subtle)]">
                     <div className="flex items-center justify-between">

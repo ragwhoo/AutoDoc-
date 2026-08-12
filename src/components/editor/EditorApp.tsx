@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { staggerIn } from "@/lib/animation";
 import type { DocumentSchema, Element } from "@/domain/schema";
 import { parseDocument } from "@/domain/validation";
-import { demoDocument } from "@/lib/demo";
+import { emptyDocument } from "@/lib/demo";
 import { useProject } from "@/lib/useProject";
 import { A4Canvas } from "@/components/document/A4Canvas";
 import { DocumentElementView } from "@/components/document/DocumentElementView";
@@ -188,7 +188,7 @@ export default function EditorApp({ projectId }: { projectId: string }) {
   );
 
   const handleNewBlank = useCallback(() => {
-    resetTo(demoDocument());
+    resetTo(emptyDocument());
   }, [resetTo]);
 
   return (
