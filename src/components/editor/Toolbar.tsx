@@ -1,10 +1,7 @@
-import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Segmented } from "@/components/ui/Segmented";
 import { Tooltip } from "@/components/ui/Tooltip";
-import { popIn } from "@/lib/animation";
-import type { Preset } from "@/lib/storage";
 
 type View = "visual" | "json";
 
@@ -19,10 +16,6 @@ export function Toolbar({
   view,
   onViewChange,
   onExportPdf,
-  presets,
-  onSavePreset,
-  onLoadPreset,
-  onDeletePreset,
 }: {
   canUndo: boolean;
   canRedo: boolean;
@@ -34,18 +27,7 @@ export function Toolbar({
   view: View;
   onViewChange: (v: View) => void;
   onExportPdf: () => void;
-  presets: Preset[];
-  onSavePreset: () => void;
-  onLoadPreset: (id: string) => void;
-  onDeletePreset: (id: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (open && menuRef.current) popIn(menuRef.current);
-  }, [open]);
-
   return (
     <header className="flex items-center justify-between px-4 py-2 bg-[var(--color-surface)] border-b border-[var(--color-border-subtle)]">
       <div className="flex items-center gap-3">
@@ -55,10 +37,10 @@ export function Toolbar({
         </div>
         <div className="h-5 w-px bg-[var(--color-border)]" />
         <div className="flex items-center gap-1">
-          <Tooltip content="Undo (Ctrl+Z)">
+          <Tooltip content="Undo (Ctrl+Z)" side="bottom">
             <IconButton icon={<UndoIcon />} label="Undo" onClick={onUndo} disabled={!canUndo} />
           </Tooltip>
-          <Tooltip content="Redo (Ctrl+Y)">
+          <Tooltip content="Redo (Ctrl+Y)" side="bottom">
             <IconButton icon={<RedoIcon />} label="Redo" onClick={onRedo} disabled={!canRedo} />
           </Tooltip>
         </div>
@@ -66,62 +48,15 @@ export function Toolbar({
 
       <div className="flex items-center gap-2">
         <div className="flex items-center gap-1">
-          <Tooltip content="New from AI">
+          <Tooltip content="New from AI" side="bottom">
             <IconButton icon={<SparklesIcon />} label="New from AI" onClick={onNewFromAi} />
           </Tooltip>
-          <Tooltip content="New blank">
+          <Tooltip content="New blank" side="bottom">
             <IconButton icon={<DocumentIcon />} label="New blank" onClick={onNewBlank} />
           </Tooltip>
-          <Tooltip content="Import PDF">
+          <Tooltip content="Import PDF" side="bottom">
             <IconButton icon={<UploadIcon />} label="Import PDF" onClick={onImportPdf} />
           </Tooltip>
-        </div>
-
-        <div className="h-5 w-px bg-[var(--color-border)]" />
-
-        <div className="relative">
-          <Button variant="ghost" size="sm" onClick={() => setOpen((o) => !o)}>
-            Presets
-          </Button>
-          {open && (
-            <div ref={menuRef} className="absolute right-0 top-full mt-2 w-56 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius)] shadow-lg z-20 p-1">
-              <button
-                className="w-full text-left text-sm px-3 py-2 rounded-[var(--radius-sm)] hover:bg-[var(--color-surface-hover)] transition-colors"
-                onClick={() => {
-                  onSavePreset();
-                  setOpen(false);
-                }}
-              >
-                + Save current as preset
-              </button>
-              <div className="border-t border-[var(--color-border-subtle)] my-1" />
-              {presets.length === 0 ? (
-                <div className="text-xs text-[var(--color-text-muted)] px-3 py-2">No presets saved</div>
-              ) : (
-                presets.map((p) => (
-                  <div key={p.id} className="flex items-center gap-1">
-                    <button
-                      className="flex-1 text-left text-sm px-3 py-2 rounded-[var(--radius-sm)] hover:bg-[var(--color-surface-hover)] truncate transition-colors"
-                      title={p.name}
-                      onClick={() => {
-                        onLoadPreset(p.id);
-                        setOpen(false);
-                      }}
-                    >
-                      {p.name}
-                    </button>
-                    <button
-                      className="text-[var(--color-error)] text-sm px-2 hover:bg-red-50 rounded-[var(--radius-sm)] transition-colors"
-                      title="Delete preset"
-                      onClick={() => onDeletePreset(p.id)}
-                    >
-                      ×
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          )}
         </div>
 
         <div className="h-5 w-px bg-[var(--color-border)]" />

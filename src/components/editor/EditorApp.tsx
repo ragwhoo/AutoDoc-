@@ -4,7 +4,7 @@ import { staggerIn } from "@/lib/animation";
 import type { DocumentSchema, Element } from "@/domain/schema";
 import { parseDocument } from "@/domain/validation";
 import { demoDocument } from "@/lib/demo";
-import { loadStored, saveStored, clearStored, loadPresets, savePreset, deletePreset, type Preset } from "@/lib/storage";
+import { loadStored, saveStored, clearStored } from "@/lib/storage";
 import { A4Canvas } from "@/components/document/A4Canvas";
 import { DocumentElementView } from "@/components/document/DocumentElementView";
 import { Toolbar } from "./Toolbar";
@@ -71,7 +71,6 @@ export default function EditorApp() {
   const [showMargins, setShowMargins] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [presets, setPresets] = useState<Preset[]>([]);
   const [importOpen, setImportOpen] = useState(false);
   const shellRef = useRef<HTMLDivElement>(null);
 
@@ -81,10 +80,6 @@ export default function EditorApp() {
       staggerIn(Array.from(panels));
     }
   }, [mode]);
-
-  useEffect(() => {
-    setPresets(loadPresets());
-  }, []);
 
   // Load persisted document only after hydration to avoid SSR mismatch.
   useEffect(() => {
@@ -207,22 +202,6 @@ export default function EditorApp() {
     [resetTo]
   );
 
-  const handleSavePreset = useCallback(() => {
-    const name = window.prompt("Preset name:", "Untitled");
-    if (!name) return;
-    const preset = savePreset(name, docRef.current);
-    setPresets((p) => [preset, ...p]);
-  }, []);
-
-  const handleLoadPreset = useCallback((id: string) => {
-    const preset = loadPresets().find((p) => p.id === id);
-    if (preset) resetTo(preset.document);
-  }, [resetTo]);
-
-  const handleDeletePreset = useCallback((id: string) => {
-    setPresets(deletePreset(id));
-  }, []);
-
   const handleNewBlank = useCallback(() => {
     clearStored();
     resetTo(demoDocument());
@@ -242,10 +221,6 @@ export default function EditorApp() {
         view={view}
         onViewChange={setView}
         onExportPdf={exportPdf}
-        presets={presets}
-        onSavePreset={handleSavePreset}
-        onLoadPreset={handleLoadPreset}
-        onDeletePreset={handleDeletePreset}
       />
       {mode === "generate" ? (
         <GeneratePanel
