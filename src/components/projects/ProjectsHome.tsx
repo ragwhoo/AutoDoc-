@@ -26,7 +26,6 @@ export function ProjectsHome() {
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState("");
-  const [createOpen, setCreateOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<ProjectSummary | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ProjectSummary | null>(null);
   const router = useRouter();
@@ -107,15 +106,16 @@ export function ProjectsHome() {
   };
 
   const handleNewNamed = () => {
-    setCreateOpen(true);
+    const count = projects.length + 1;
+    createProject(emptyDocument(), `Untitled - ${count}`);
   };
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: "#fdfcfa" }}>
       <header className="absolute top-0 inset-x-0 z-[300] flex items-center justify-between px-8 py-5">
         <div className="flex items-center gap-3">
-          <img src="/forme.svg" alt="Forme logo" className="h-12 w-12 object-contain" />
-          <h1 className="text-lg font-semibold text-[var(--color-text-primary)]">Forme</h1>
+          <img src="/autodoc_without_text.svg" alt="AutoDoc logo" className="h-14 w-14 object-contain" />
+          <h1 className="text-lg font-semibold text-[var(--color-text-primary)]">AutoDoc</h1>
         </div>
         <div className="flex items-center gap-3">
           <Button variant="primary" size="sm" onClick={handleNewNamed} disabled={creating} loading={creating}>
@@ -222,20 +222,6 @@ export function ProjectsHome() {
           </div>
         )}
         </main>
-
-        <PromptDialog
-          open={createOpen}
-          title="New project"
-          label="Project name"
-          placeholder="Untitled"
-          defaultValue="Untitled"
-          confirmLabel="Create"
-          onConfirm={(name) => {
-            setCreateOpen(false);
-            createProject(emptyDocument(), name);
-          }}
-          onCancel={() => setCreateOpen(false)}
-        />
 
         <PromptDialog
           open={renameTarget !== null}

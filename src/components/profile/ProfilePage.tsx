@@ -26,7 +26,7 @@ export function ProfilePage() {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="15,18 9,12 15,6" />
           </svg>
-          <img src="/forme.svg" alt="Forme logo" className="h-8 w-8 object-contain" />
+          <img src="/autodoc_without_text.svg" alt="AutoDoc logo" className="h-8 w-8 object-contain" />
           <h1 className="text-base font-semibold text-[var(--color-text-primary)]">Profile settings</h1>
         </Link>
       </header>

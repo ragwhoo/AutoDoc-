@@ -43,8 +43,8 @@ export function Toolbar({
           </svg>
         </Link>
         <Link href="/" className="flex items-center gap-2">
-          <img src="/forme.svg" alt="Forme logo" className="h-14 w-14 -ml-2 object-contain" />
-          <div className="text-base font-semibold text-[var(--color-text-primary)]">Forme</div>
+          <img src="/autodoc_without_text.svg" alt="AutoDoc logo" className="h-10 w-10 object-contain" />
+          <div className="text-base font-semibold text-[var(--color-text-primary)]">AutoDoc</div>
         </Link>
         <div className="h-5 w-px bg-[var(--color-border)]" />
         <div className="flex items-center gap-1">

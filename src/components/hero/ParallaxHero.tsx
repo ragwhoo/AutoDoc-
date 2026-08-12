@@ -1,13 +1,15 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import gsap from "gsap";
 
 const LAYERS = [140, 141, 142, 143, 144, 145, 146];
 
 export function ParallaxHero({ children }: { children?: React.ReactNode }) {
   const imgRefs = useRef<Record<number, HTMLImageElement | null>>({});
+  const pathname = usePathname();
 
-  useEntrance(imgRefs);
+  useEntrance(imgRefs, pathname);
 
   return (
     <section className="relative min-h-screen overflow-hidden bg-[var(--color-surface-hover)]">
@@ -24,6 +26,7 @@ export function ParallaxHero({ children }: { children?: React.ReactNode }) {
             src={`/parallax/${z}.png`}
             alt=""
             className="w-full h-full object-cover"
+            style={z === 146 ? { imageRendering: "auto", WebkitFontSmoothing: "antialiased" } : undefined}
             draggable={false}
           />
         </div>
@@ -37,57 +40,42 @@ export function ParallaxHero({ children }: { children?: React.ReactNode }) {
   );
 }
 
-// On load, layers rise up from the bottom (baseline) into place, staggered.
-// The background layer (146) simply fades in.
-function useEntrance(imgRefs: React.MutableRefObject<Record<number, HTMLImageElement | null>>) {
-  const started = useRef(false);
-  useGsapOnce(() => {
+// Layers are always visible; the entrance animates them up from below the
+// bottom of the hero on load. The background (146) is static. Replays whenever
+// the route changes so navigation to home (e.g. after login) replays it.
+function useEntrance(
+  imgRefs: React.MutableRefObject<Record<number, HTMLImageElement | null>>,
+  pathname: string | null
+) {
+  const prevPath = useRef<string | null>(null);
+
+  useEffect(() => {
+    const wasOnHome = prevPath.current === "/";
+    prevPath.current = pathname;
+
+    // Play on the home route: on initial mount, or whenever we navigate to "/".
+    if (pathname !== "/") return;
+    if (wasOnHome) return; // already on home, no replay
+
     const front = [140, 141, 142, 143, 144, 145]
       .map((z) => imgRefs.current[z])
       .filter(Boolean) as HTMLImageElement[];
+    const bg = imgRefs.current[146];
 
-    // Foreground layers rise from below the section.
+    // Animate foreground position (always visible); fade the background in.
     gsap.fromTo(
       front,
-      { y: () => sectionHeight(), opacity: 0 },
-      {
-        y: 0,
-        opacity: 1,
-        duration: 1.1,
-        ease: "power3.out",
-        stagger: 0.08,
-        delay: 0.1,
-      }
+      { y: () => sectionHeight() },
+      { y: 0, duration: 1.1, ease: "power3.out", stagger: 0.08, delay: 0.1 }
     );
-
-    // Background layer fades in.
-    const bg = imgRefs.current[146];
     if (bg) {
-      gsap.fromTo(
-        bg,
-        { opacity: 0 },
-        { opacity: 1, duration: 1.8, ease: "power2.out", delay: 0.3 }
-      );
+      gsap.fromTo(bg, { opacity: 0 }, { opacity: 1, duration: 1.8, ease: "power2.out", delay: 0.2 });
     }
-
-    return () => {
-      gsap.killTweensOf([...front, bg].filter(Boolean) as HTMLImageElement[]);
-    };
-  }, started);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname, imgRefs]);
 }
 
 // Distance each layer travels up on load (roughly full viewport height).
 function sectionHeight(): number {
   return typeof window !== "undefined" ? window.innerHeight : 800;
-}
-
-// Helper: run a gsap effect once on mount (client only).
-function useGsapOnce(effect: () => () => void, started: React.MutableRefObject<boolean>) {
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    const cleanup = effect();
-    return cleanup;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 }

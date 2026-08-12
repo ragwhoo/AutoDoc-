@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Forme",
+  title: "AutoDoc",
   description: "Create and edit professional documents with AI.",
 };
 
