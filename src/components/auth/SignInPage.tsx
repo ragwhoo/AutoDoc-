@@ -72,7 +72,7 @@ export function SignInPage() {
 
         <div className="relative z-10 flex items-center justify-between">
           <span className="flex items-center gap-2 text-xl font-semibold tracking-tight text-white">
-            <img src="/autodoc_without_text.svg" alt="AutoDoc logo" className="h-8 w-8 object-contain" />
+            <img src="/autodocwhite.svg" alt="AutoDoc logo" className="h-8 w-8 object-contain" />
             AutoDoc
           </span>
           <Link href="/" className="flex items-center gap-2 text-sm font-medium text-white/90 transition-colors hover:text-white">
@@ -217,3 +217,4 @@ export function SignInPage() {
     </div>
   );
 }
+

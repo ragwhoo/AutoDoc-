@@ -33,12 +33,8 @@ export function ProfilePage() {
 
       <main className="max-w-xl mx-auto px-8 py-10">
         <div className="flex items-center gap-4 mb-8">
-          <div className="h-20 w-20 rounded-full bg-[var(--color-accent)] flex items-center justify-center text-white text-2xl font-semibold overflow-hidden">
-            {user?.image ? (
-              <img src={user.image} alt="avatar" className="h-full w-full object-cover" />
-            ) : (
-              <span>{(user?.name?.[0] || "G").toUpperCase()}</span>
-            )}
+          <div className="h-20 w-20 rounded-full bg-[var(--color-accent)] flex items-center justify-center text-white text-2xl font-semibold">
+            <span>{(user?.name?.[0] || "G").toUpperCase()}</span>
           </div>
           <div>
             <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">{user?.name || "Guest"}</h2>
@@ -76,3 +72,5 @@ export function ProfilePage() {
     </div>
   );
 }
+
+

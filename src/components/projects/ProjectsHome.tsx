@@ -112,14 +112,29 @@ export function ProjectsHome() {
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: "#fdfcfa" }}>
-      <header className="absolute top-0 inset-x-0 z-[300] flex items-center justify-between px-8 py-5">
-        <div className="flex items-center gap-3">
-          <img src="/autodoc_without_text.svg" alt="AutoDoc logo" className="h-14 w-14 object-contain" />
-          <h1 className="text-lg font-semibold text-[var(--color-text-primary)]">AutoDoc</h1>
+      <header className="absolute top-0 inset-x-0 z-[300] flex items-center justify-between px-8 py-4">
+        <div className="flex items-center gap-2 translate-y-0.5">
+          <img src="/autodocwhite.svg" alt="AutoDoc logo" className="h-20 w-20 object-contain shrink-0" />
+          <span className="text-xl font-bold text-white leading-none">AutoDoc</span>
         </div>
+
+        <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-[var(--color-text-secondary)]">
+          <a href="#features" className="hover:text-[var(--color-text-primary)] transition-colors">Features</a>
+          <a href="#how-it-works" className="hover:text-[var(--color-text-primary)] transition-colors">How it works</a>
+          <a href="#pricing" className="hover:text-[var(--color-text-primary)] transition-colors">Pricing</a>
+          <a href="#docs" className="hover:text-[var(--color-text-primary)] transition-colors">Docs</a>
+          <a href="#blog" className="hover:text-[var(--color-text-primary)] transition-colors">Blog</a>
+        </nav>
+
         <div className="flex items-center gap-3">
-          <Button variant="primary" size="sm" onClick={handleNewNamed} disabled={creating} loading={creating}>
+          <button
+            onClick={handleNewNamed}
+            className="text-sm font-semibold text-[var(--color-text-primary)] hover:underline"
+          >
             New project
+          </button>
+          <Button variant="primary" size="sm" onClick={handleNewNamed} disabled={creating} loading={creating}>
+            Get Started
           </Button>
           <ProfileMenu />
         </div>
@@ -127,24 +142,26 @@ export function ProjectsHome() {
 
         <ParallaxHero>
           <div className="mb-8">
-            <h1 className="text-5xl md:text-7xl font-bold tracking-tight text-[var(--color-text-primary)]">
-              Your documents, on autopilot.
+            <h1 className="text-6xl md:text-8xl font-bold tracking-tight text-[var(--color-text-primary)]">
+              Your Documents
+              <br />
+              on Autopilot.
             </h1>
-            <p className="mt-4 text-xl md:text-2xl font-medium text-[var(--color-text-secondary)]">
+            <p className="mt-4 text-xl md:text-2xl text-[var(--color-text-secondary)]">
               Describe what you need. AutoDoc handles the rest.
             </p>
           </div>
-          <div className="max-w-xl mx-auto relative w-full">
-            <div className="p-px rounded-full bg-gradient-to-r from-[#F45B3C] via-[#FF6B45] to-[#FFD0BC] shadow-lg">
-              <div className="flex items-center bg-white rounded-full pl-11 pr-4">
+          <div className="max-w-2xl mx-auto relative w-full">
+            <div className="p-[2px] rounded-full bg-gradient-to-r from-[#F45B3C] via-[#FF6B45] to-[#FFD0BC] shadow-lg">
+              <div className="flex items-center bg-white rounded-full pl-14 pr-4">
                 <svg
-                  width="18"
-                  height="18"
+                  width="22"
+                  height="22"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="var(--color-accent)"
                   strokeWidth="2"
-                  className="absolute left-4"
+                  className="absolute left-5"
                 >
                   <path d="M12 3l1.9 5.8a2 2 0 001.3 1.3L21 12l-5.8 1.9a2 2 0 00-1.3 1.3L12 21l-1.9-5.8a2 2 0 00-1.3-1.3L3 12l5.8-1.9a2 2 0 001.3-1.3L12 3z" />
                 </svg>
@@ -153,7 +170,7 @@ export function ProjectsHome() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search your documents…"
-                  className="w-full h-12 text-sm bg-transparent focus:outline-none"
+                  className="w-full h-16 text-base bg-transparent focus:outline-none"
                 />
               </div>
             </div>
@@ -407,3 +424,5 @@ function ActionBanner({
     </button>
   );
 }
+
+

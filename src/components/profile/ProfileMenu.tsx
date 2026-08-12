@@ -14,14 +14,10 @@ export function ProfileMenu() {
     <div className="relative">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center justify-center h-9 w-9 rounded-full bg-[var(--color-accent)] text-white text-sm font-semibold hover:opacity-90 transition-opacity overflow-hidden"
+        className="flex items-center justify-center h-9 w-9 rounded-full bg-[var(--color-accent)] text-white text-sm font-semibold hover:opacity-90 transition-opacity"
         aria-label="Profile"
       >
-        {user?.image ? (
-          <img src={user.image} alt={displayName} className="h-full w-full object-cover" />
-        ) : (
-          initial
-        )}
+        {initial}
       </button>
 
       {open && (

@@ -52,7 +52,7 @@ export function ParallaxHero({ children }: { children?: React.ReactNode }) {
       ))}
 
       {/* Content sits above all parallax layers */}
-      <div className="relative z-[200] flex min-h-screen flex-col items-center justify-center px-8 py-16 text-center">
+      <div className="relative z-[200] flex min-h-screen flex-col items-center justify-center px-8 py-16 text-center -mt-20">
         {children}
       </div>
     </section>
