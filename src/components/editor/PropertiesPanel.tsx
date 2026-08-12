@@ -1,5 +1,5 @@
 import type { DocumentElement, Element, HeaderConfig, TextRole, Theme, RoleTypography } from "@/domain/schema";
-import { TEXT_ROLE_DEFAULTS } from "@/domain/typography";
+import { TEXT_ROLE_DEFAULTS, TEXT_ROLE_FALLBACKS } from "@/domain/typography";
 import { Panel } from "@/components/ui/Panel";
 import { Label, Field } from "@/components/ui/Label";
 import { Input } from "@/components/ui/Input";
@@ -180,7 +180,7 @@ export function PropertiesPanel({
                               <Label>Size (px)</Label>
                               <Input
                                 type="number"
-                                value={(typo.fontSize ?? "") as string}
+                                value={typo.fontSize ?? TEXT_ROLE_DEFAULTS[role].fontSize}
                                 onChange={(e) => setRoleTypo(role, "fontSize", e.target.value === "" ? "" : Number(e.target.value))}
                               />
                             </Field>
@@ -188,7 +188,7 @@ export function PropertiesPanel({
                               <Label>Weight</Label>
                               <Input
                                 type="number"
-                                value={(typo.fontWeight ?? "") as string}
+                                value={typo.fontWeight ?? TEXT_ROLE_DEFAULTS[role].fontWeight}
                                 onChange={(e) => setRoleTypo(role, "fontWeight", e.target.value === "" ? "" : Number(e.target.value))}
                               />
                             </Field>
@@ -196,7 +196,7 @@ export function PropertiesPanel({
                               <Label>Color</Label>
                               <Input
                                 type="color"
-                                value={(typo.color ?? "") as string}
+                                value={typo.color ?? TEXT_ROLE_FALLBACKS[role].color}
                                 onChange={(e) => setRoleTypo(role, "color", e.target.value)}
                               />
                             </Field>
