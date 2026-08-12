@@ -104,20 +104,29 @@ export function ElementView({
         </ul>
       );
     }
-    case "table":
+    case "table": {
+      const st = textStyle({ role: "body", style: el.style }, theme);
+      const cellStyle = {
+        border: "1px solid #999",
+        padding: "4px 8px",
+        textAlign: st.align,
+        fontFamily: textFontFamily(el, theme),
+        fontSize: st.fontSize,
+        fontWeight: st.fontWeight,
+        color: st.color,
+        lineHeight: st.lineHeight,
+        verticalAlign: "top",
+      } as const;
       return wrap(
         <table
           data-el={el.id}
-          style={{ width: "100%", borderCollapse: "collapse", fontSize: el.style?.fontSize, margin: "1mm 0 3mm" }}
+          style={{ width: "100%", borderCollapse: "collapse", margin: "1mm 0 3mm" }}
         >
           <thead>
             {el.rows[0] ? (
               <tr>
                 {el.rows[0].map((cell, ci) => (
-                  <th
-                    key={ci}
-                    style={{ border: "1px solid #999", padding: "4px 8px", textAlign: "left", background: "#f3f3f3" }}
-                  >
+                  <th key={ci} style={{ ...cellStyle, background: "#f3f3f3" }}>
                     {cell}
                   </th>
                 ))}
@@ -128,7 +137,7 @@ export function ElementView({
             {el.rows.slice(1).map((row, ri) => (
               <tr key={ri}>
                 {row.map((cell, ci) => (
-                  <td key={ci} style={{ border: "1px solid #999", padding: "4px 8px", textAlign: "left", verticalAlign: "top" }}>
+                  <td key={ci} style={cellStyle}>
                     {cell}
                   </td>
                 ))}
@@ -137,5 +146,6 @@ export function ElementView({
           </tbody>
         </table>
       );
+    }
   }
 }

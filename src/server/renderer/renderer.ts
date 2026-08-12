@@ -86,22 +86,17 @@ function renderElement(el: Element, theme: Theme): string {
       return `<ul data-el="${esc(el.id)}" style="${base};margin:1mm 0;padding-left:6mm;list-style:disc;font-family:'${esc(textFontFamily(el, theme))}',sans-serif;font-size:${st.fontSize}px;font-weight:${st.fontWeight};color:${esc(st.color)};line-height:${st.lineHeight};">${items}</ul>`;
     }
     case "table": {
+      const st = textStyle({ role: "body", style: el.style }, theme);
+      const cellStyle = `border:1px solid #999;padding:1.5mm 2mm;text-align:${st.align};vertical-align:top;font-family:'${esc(textFontFamily(el, theme))}',sans-serif;font-size:${st.fontSize}px;font-weight:${st.fontWeight};color:${esc(st.color)};line-height:${st.lineHeight};`;
       const rows = el.rows
         .map(
           (r, ri) =>
             `<tr>${r
-              .map(
-                (c) =>
-                  `<${ri === 0 ? "th" : "td"} style="border:1px solid #999;padding:1.5mm 2mm;text-align:left;vertical-align:top;">${esc(c)}</${
-                    ri === 0 ? "th" : "td"
-                  }>`
-              )
+              .map((c) => `<${ri === 0 ? "th" : "td"} style="${cellStyle}${ri === 0 ? "background:#f3f3f3;" : ""}">${esc(c)}</${ri === 0 ? "th" : "td"}>`)
               .join("")}</tr>`
         )
         .join("");
-      return `<table data-el="${esc(el.id)}" style="${base};border-collapse:collapse;margin:1mm 0;width:100%;"><thead>${
-        el.rows[0] ? `<tr>${el.rows[0].map((c) => `<th style="border:1px solid #999;padding:1.5mm 2mm;text-align:left;background:#f3f3f3;">${esc(c)}</th>`).join("")}</tr>` : ""
-      }</thead><tbody>${el.rows.slice(1).map((r) => `<tr>${r.map((c) => `<td style="border:1px solid #999;padding:1.5mm 2mm;text-align:left;vertical-align:top;">${esc(c)}</td>`).join("")}</tr>`).join("")      }</tbody></table>`;
+      return `<table data-el="${esc(el.id)}" style="${base};border-collapse:collapse;margin:1mm 0;width:100%;">${rows}</table>`;
     }
     case "pageBreak":
       return `<div data-el="${esc(el.id)}" style="break-before:page;"></div>`;
