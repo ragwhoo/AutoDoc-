@@ -1,6 +1,10 @@
 "use client";
 import { useEffect } from "react";
 import Lenis from "lenis";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
 
 export function useLenisSmoothScroll() {
   useEffect(() => {
@@ -9,15 +13,16 @@ export function useLenisSmoothScroll() {
       duration: 1.2,
     });
 
-    let rafId = 0;
+    lenis.on("scroll", ScrollTrigger.update);
+
     const raf = (time: number) => {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
+      lenis.raf(time * 1000);
     };
-    rafId = requestAnimationFrame(raf);
+    gsap.ticker.add(raf);
+    gsap.ticker.lagSmoothing(0);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      gsap.ticker.remove(raf);
       lenis.destroy();
     };
   }, []);

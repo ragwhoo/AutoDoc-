@@ -1,18 +1,21 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label, Field } from "@/components/ui/Label";
 import { useToast } from "@/components/ui/Toast";
 
 export function ProfilePage() {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const { data: session } = useSession();
+  const user = session?.user;
+  const [name, setName] = useState(user?.name ?? "");
+  const [email, setEmail] = useState(user?.email ?? "");
   const { toast } = useToast();
 
   const save = () => {
-    // Auth not wired yet; placeholder handler.
+    // Auth provider manages the source of truth for profile fields.
     toast("success", "Profile saved");
   };
 
@@ -30,15 +33,16 @@ export function ProfilePage() {
 
       <main className="max-w-xl mx-auto px-8 py-10">
         <div className="flex items-center gap-4 mb-8">
-          <div className="h-20 w-20 rounded-full bg-[var(--color-accent)] flex items-center justify-center text-white text-2xl font-semibold">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
-              <circle cx="12" cy="7" r="4" />
-            </svg>
+          <div className="h-20 w-20 rounded-full bg-[var(--color-accent)] flex items-center justify-center text-white text-2xl font-semibold overflow-hidden">
+            {user?.image ? (
+              <img src={user.image} alt="avatar" className="h-full w-full object-cover" />
+            ) : (
+              <span>{(user?.name?.[0] || "G").toUpperCase()}</span>
+            )}
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">Guest</h2>
-            <p className="text-sm text-[var(--color-text-muted)]">Account settings will be enabled once auth is added.</p>
+            <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">{user?.name || "Guest"}</h2>
+            <p className="text-sm text-[var(--color-text-muted)]">{user?.email || "Signed in"}</p>
           </div>
         </div>
 

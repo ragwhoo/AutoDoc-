@@ -1,21 +1,27 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { useSession, signOut } from "next-auth/react";
 
 export function ProfileMenu() {
   const [open, setOpen] = useState(false);
+  const { data: session } = useSession();
+  const user = session?.user;
+  const displayName = user?.name || "Guest";
+  const initial = (displayName[0] || "G").toUpperCase();
 
   return (
     <div className="relative">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center justify-center h-9 w-9 rounded-full bg-[var(--color-accent)] text-white text-sm font-semibold hover:opacity-90 transition-opacity"
+        className="flex items-center justify-center h-9 w-9 rounded-full bg-[var(--color-accent)] text-white text-sm font-semibold hover:opacity-90 transition-opacity overflow-hidden"
         aria-label="Profile"
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
-          <circle cx="12" cy="7" r="4" />
-        </svg>
+        {user?.image ? (
+          <img src={user.image} alt={displayName} className="h-full w-full object-cover" />
+        ) : (
+          initial
+        )}
       </button>
 
       {open && (
@@ -23,8 +29,8 @@ export function ProfileMenu() {
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
           <div className="absolute right-0 top-full mt-2 z-40 w-52 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius)] shadow-lg p-1">
             <div className="px-3 py-2 border-b border-[var(--color-border-subtle)] mb-1">
-              <div className="text-sm font-medium text-[var(--color-text-primary)]">Guest</div>
-              <div className="text-xs text-[var(--color-text-muted)]">Signed in locally</div>
+              <div className="text-sm font-medium text-[var(--color-text-primary)] truncate">{displayName}</div>
+              <div className="text-xs text-[var(--color-text-muted)] truncate">{user?.email ?? "Signed in"}</div>
             </div>
             <Link
               href="/profile"
@@ -38,7 +44,7 @@ export function ProfileMenu() {
               Profile settings
             </Link>
             <button
-              onClick={() => setOpen(false)}
+              onClick={() => signOut({ callbackUrl: "/signin" })}
               className="flex items-center gap-2 w-full text-left text-sm px-3 py-2 rounded-[var(--radius-sm)] text-[var(--color-error)] hover:bg-red-50 transition-colors"
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
