@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { PromptDialog } from "@/components/ui/PromptDialog";
 import { DocumentPreview } from "./DocumentPreview";
 import { useLenisSmoothScroll } from "@/lib/useLenisSmoothScroll";
 import type { DocumentSchema } from "@/domain/schema";
@@ -22,6 +24,9 @@ export function ProjectsHome() {
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState("");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [renameTarget, setRenameTarget] = useState<ProjectSummary | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ProjectSummary | null>(null);
   const router = useRouter();
   const { toast } = useToast();
 
@@ -66,7 +71,6 @@ export function ProjectsHome() {
   };
 
   const deleteProject = async (id: string) => {
-    if (!window.confirm("Delete this project? This cannot be undone.")) return;
     try {
       const res = await fetch(`/api/projects/${id}`, { method: "DELETE" });
       if (!res.ok) {
@@ -101,12 +105,11 @@ export function ProjectsHome() {
   };
 
   const handleNewNamed = () => {
-    const name = window.prompt("Project name:", "Untitled");
-    createProject(emptyDocument(), name || "Untitled");
+    setCreateOpen(true);
   };
 
   return (
-    <div className="min-h-screen bg-[var(--color-bg)]">
+    <div className="min-h-screen" style={{ backgroundColor: "#fdfcfa" }}>
       <header className="absolute top-0 inset-x-0 z-20 flex items-center justify-between px-8 py-5">
         <div className="flex items-center gap-3">
           <img src="/forme.svg" alt="Forme logo" className="h-12 w-12 object-contain" />
@@ -149,6 +152,28 @@ export function ProjectsHome() {
         </section>
 
         <main className="px-8 py-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-16">
+        <ActionBanner
+          title="Create a proposal"
+          subtitle="From a template"
+          onClick={() => createProject(emptyDocument(), "Untitled")}
+          backgroundColor="#FFD0BC"
+          darkText
+        />
+        <ActionBanner
+          title="Turn a PDF into a document"
+          subtitle="Import PDF"
+          onClick={handleNewNamed}
+          backgroundColor="#F45B3C"
+        />
+        <ActionBanner
+          title="Build a document with AI"
+          subtitle="Describe it"
+          onClick={handleNewNamed}
+          backgroundColor="#97bcc7"
+          darkText
+        />
+        </div>
         {error && (
           <div className="mb-6 flex items-center justify-between bg-red-50 border border-red-200 rounded-[var(--radius)] px-4 py-3">
             <span className="text-sm text-[var(--color-error)]">{error}</span>
@@ -181,7 +206,7 @@ export function ProjectsHome() {
         ) : filtered.length === 0 ? (
           <div className="text-center py-20">
             <h2 className="text-lg font-semibold text-[var(--color-text-primary)] mb-1">No results</h2>
-            <p className="text-sm text-[var(--color-text-secondary)]">No documents match "{search}".</p>
+            <p className="text-sm text-[var(--color-text-secondary)]">No documents match &quot;{search}&quot;.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -189,38 +214,75 @@ export function ProjectsHome() {
               <ProjectCard
                 key={p.id}
                 project={p}
-                onRename={renameProject}
-                onDelete={deleteProject}
+                onRenameRequest={() => setRenameTarget(p)}
+                onDeleteRequest={() => setDeleteTarget(p)}
               />
             ))}
           </div>
         )}
         </main>
+
+        <PromptDialog
+          open={createOpen}
+          title="New project"
+          label="Project name"
+          placeholder="Untitled"
+          defaultValue="Untitled"
+          confirmLabel="Create"
+          onConfirm={(name) => {
+            setCreateOpen(false);
+            createProject(emptyDocument(), name);
+          }}
+          onCancel={() => setCreateOpen(false)}
+        />
+
+        <PromptDialog
+          open={renameTarget !== null}
+          title="Rename project"
+          label="Project name"
+          defaultValue={renameTarget?.name ?? ""}
+          confirmLabel="Rename"
+          onConfirm={(name) => {
+            if (renameTarget) renameProject(renameTarget.id, name);
+            setRenameTarget(null);
+          }}
+          onCancel={() => setRenameTarget(null)}
+        />
+
+        <ConfirmDialog
+          open={deleteTarget !== null}
+          title="Delete project"
+          message={`Delete "${deleteTarget?.name}"? This cannot be undone.`}
+          onConfirm={() => {
+            if (deleteTarget) deleteProject(deleteTarget.id);
+            setDeleteTarget(null);
+          }}
+          onCancel={() => setDeleteTarget(null)}
+        />
     </div>
   );
 }
 
 function ProjectCard({
   project,
-  onRename,
-  onDelete,
+  onRenameRequest,
+  onDeleteRequest,
 }: {
   project: ProjectSummary;
-  onRename: (id: string, name: string) => void;
-  onDelete: (id: string) => void;
+  onRenameRequest: () => void;
+  onDeleteRequest: () => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const handleRename = () => {
     setMenuOpen(false);
-    const name = window.prompt("Rename project:", project.name);
-    if (name) onRename(project.id, name);
+    onRenameRequest();
   };
 
   return (
-    <div className="group bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[16px] overflow-hidden shadow-sm hover:shadow-lg hover:border-[var(--color-border)] transition-all">
+    <div className="group bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[16px] shadow-sm hover:shadow-lg hover:border-[var(--color-border)] transition-all">
       <Link href={`/editor/${project.id}`} className="block">
-        <div className="aspect-[210/297] bg-white overflow-hidden">
+        <div className="aspect-[210/297] bg-white overflow-hidden rounded-t-[16px]">
           {project.document ? (
             <DocumentPreview document={project.document} />
           ) : (
@@ -259,7 +321,7 @@ function ProjectCard({
             {menuOpen && (
               <>
                 <div className="fixed inset-0 z-30" onClick={() => setMenuOpen(false)} />
-                <div className="absolute right-0 top-full mt-1 z-40 w-40 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius)] shadow-lg p-1">
+                <div className="absolute right-0 bottom-full mb-1 z-40 w-40 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius)] shadow-lg p-1">
                   <button
                     onClick={handleRename}
                     className="w-full text-left text-sm px-3 py-2 rounded-[var(--radius-sm)] hover:bg-[var(--color-surface-hover)] transition-colors"
@@ -269,7 +331,7 @@ function ProjectCard({
                   <button
                     onClick={() => {
                       setMenuOpen(false);
-                      onDelete(project.id);
+                      onDeleteRequest();
                     }}
                     className="w-full text-left text-sm px-3 py-2 rounded-[var(--radius-sm)] text-[var(--color-error)] hover:bg-red-50 transition-colors"
                   >
@@ -282,5 +344,71 @@ function ProjectCard({
         </div>
       </div>
     </div>
+  );
+}
+
+function ActionBanner({
+  title,
+  subtitle,
+  onClick,
+  backgroundColor,
+  darkText = false,
+}: {
+  title: string;
+  subtitle: string;
+  onClick: () => void;
+  backgroundColor: string;
+  darkText?: boolean;
+}) {
+  const cards = [
+    { left: "20px", top: "32px", rotate: "-8deg" },
+    { left: "70px", top: "24px", rotate: "3deg" },
+    { left: "120px", top: "28px", rotate: "10deg" },
+  ];
+  const fg = darkText ? "#242424" : "#FFFFFF";
+  const fgMuted = darkText ? "rgba(36,36,36,0.75)" : "rgba(255,255,255,0.85)";
+  return (
+    <button
+      onClick={onClick}
+      className="group w-full rounded-[var(--radius-lg)] overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 flex items-stretch justify-between"
+      style={{
+        background: `linear-gradient(135deg, ${backgroundColor}, ${backgroundColor}CC)`,
+        minHeight: "150px",
+      }}
+    >
+      <div className="p-5 text-left flex-1">
+        <h2 className="text-base font-semibold mb-1" style={{ color: fg }}>{title}</h2>
+        <span className="inline-flex items-center gap-1.5 text-xs group-hover:underline" style={{ color: fgMuted }}>
+          {subtitle}
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12" />
+            <polyline points="12,5 19,12 12,19" />
+          </svg>
+        </span>
+      </div>
+      <div className="relative h-32 w-44 shrink-0 overflow-hidden hidden md:block self-end">
+        {cards.map((c, i) => (
+          <div
+            key={i}
+            className="absolute bg-white rounded-md shadow-lg overflow-hidden transition-all duration-300 group-hover:-translate-y-3"
+            style={{
+              width: "90px",
+              height: "112px",
+              left: c.left,
+              top: c.top,
+              transform: `rotate(${c.rotate})`,
+              transitionDelay: `${i * 50}ms`,
+            }}
+          >
+            <div className="w-full h-full bg-gray-100 flex items-center justify-center">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-muted)" strokeWidth="1.5">
+                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                <polyline points="14,2 14,8 20,8" />
+              </svg>
+            </div>
+          </div>
+        ))}
+      </div>
+    </button>
   );
 }

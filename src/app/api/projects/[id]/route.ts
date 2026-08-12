@@ -25,11 +25,21 @@ export async function PUT(req: Request, ctx: Ctx) {
   const { id } = await ctx.params;
   try {
     const body = (await req.json()) as { name?: string; document?: DocumentSchema };
-    if (!body.document) {
-      return NextResponse.json({ error: "document is required" }, { status: 400 });
-    }
     await ensureSchema();
-    // Only update the name when explicitly provided; preserve it otherwise.
+
+    // Name-only update (rename): do not require a document.
+    if (body.document === undefined) {
+      if (body.name === undefined) {
+        return NextResponse.json({ error: "name or document is required" }, { status: 400 });
+      }
+      const name = body.name.trim() || "Untitled";
+      await query()`
+        UPDATE projects SET name = ${name}, updated_at = now() WHERE id = ${id}
+      `;
+      return NextResponse.json({ id, name });
+    }
+
+    // Document update; rename too only when a name is explicitly provided.
     if (body.name !== undefined) {
       const name = body.name.trim() || "Untitled";
       await query()`
