@@ -1,4 +1,5 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { pressEffect } from "@/lib/animation";
 
 type Variant = "primary" | "secondary" | "ghost" | "icon";
 type Size = "sm" | "md";
@@ -32,6 +33,12 @@ export const Button = forwardRef<
       ref={ref}
       className={`${base} ${sizes[size]} ${styles[variant]} ${className}`}
       disabled={disabled || loading}
+      onClick={(e) => {
+        if (!disabled && !loading && e.currentTarget instanceof HTMLElement) {
+          pressEffect(e.currentTarget);
+        }
+        props.onClick?.(e);
+      }}
       {...props}
     >
       {loading ? (

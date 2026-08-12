@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
+import { useLenis } from "@/lib/useLenis";
 
 const PAGE_W = 210;
 const PAGE_H = 297;
@@ -25,6 +26,7 @@ export function A4Canvas({
   showMargins?: boolean;
 }) {
   const sheetRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useLenis<HTMLDivElement>();
   const [drag, setDrag] = useState<DragEdge | null>(null);
   const [logoDrag, setLogoDrag] = useState(false);
 
@@ -127,7 +129,7 @@ export function A4Canvas({
   });
 
   return (
-    <div className="workspace-bg overflow-auto w-full h-full p-8">
+    <div ref={scrollRef} className="workspace-bg overflow-auto w-full h-full p-8">
       <div
         ref={sheetRef}
         className="relative bg-white shadow-xl mx-auto"

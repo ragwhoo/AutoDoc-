@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { staggerIn } from "@/lib/animation";
 import type { DocumentSchema, Element } from "@/domain/schema";
 import { parseDocument } from "@/domain/validation";
 import { demoDocument } from "@/lib/demo";
@@ -72,6 +73,14 @@ export default function EditorApp() {
   const [notice, setNotice] = useState<string | null>(null);
   const [presets, setPresets] = useState<Preset[]>([]);
   const [importOpen, setImportOpen] = useState(false);
+  const shellRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (shellRef.current) {
+      const panels = shellRef.current.querySelectorAll<HTMLElement>("[data-entrance]");
+      staggerIn(Array.from(panels));
+    }
+  }, [mode]);
 
   useEffect(() => {
     setPresets(loadPresets());
@@ -221,7 +230,7 @@ export default function EditorApp() {
 
   return (
     <ToastProvider>
-      <div className="h-screen flex flex-col bg-[var(--color-bg)]">
+      <div ref={shellRef} className="h-screen flex flex-col bg-[var(--color-bg)]">
       <Toolbar
         canUndo={history.length > 0}
         canRedo={future.length > 0}

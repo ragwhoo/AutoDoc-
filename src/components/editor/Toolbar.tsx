@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Segmented } from "@/components/ui/Segmented";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { popIn } from "@/lib/animation";
 import type { Preset } from "@/lib/storage";
 
 type View = "visual" | "json";
@@ -39,11 +40,19 @@ export function Toolbar({
   onDeletePreset: (id: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (open && menuRef.current) popIn(menuRef.current);
+  }, [open]);
 
   return (
     <header className="flex items-center justify-between px-4 py-2 bg-[var(--color-surface)] border-b border-[var(--color-border-subtle)]">
       <div className="flex items-center gap-3">
-        <div className="text-sm font-semibold text-[var(--color-text-primary)]">AutoDoc</div>
+        <div className="flex items-center gap-2">
+          <img src="/forme.svg" alt="Forme logo" className="h-14 w-14 -ml-2 object-contain" />
+          <div className="text-base font-semibold text-[var(--color-text-primary)]">Forme</div>
+        </div>
         <div className="h-5 w-px bg-[var(--color-border)]" />
         <div className="flex items-center gap-1">
           <Tooltip content="Undo (Ctrl+Z)">
@@ -75,7 +84,7 @@ export function Toolbar({
             Presets
           </Button>
           {open && (
-            <div className="absolute right-0 top-full mt-2 w-56 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius)] shadow-lg z-20 p-1">
+            <div ref={menuRef} className="absolute right-0 top-full mt-2 w-56 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius)] shadow-lg z-20 p-1">
               <button
                 className="w-full text-left text-sm px-3 py-2 rounded-[var(--radius-sm)] hover:bg-[var(--color-surface-hover)] transition-colors"
                 onClick={() => {
