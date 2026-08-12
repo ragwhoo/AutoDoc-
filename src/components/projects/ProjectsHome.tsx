@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui/Toast";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PromptDialog } from "@/components/ui/PromptDialog";
 import { DocumentPreview } from "./DocumentPreview";
+import { ProfileMenu } from "@/components/profile/ProfileMenu";
 import { useLenisSmoothScroll } from "@/lib/useLenisSmoothScroll";
 import type { DocumentSchema } from "@/domain/schema";
 import { emptyDocument } from "@/lib/demo";
@@ -115,14 +116,21 @@ export function ProjectsHome() {
           <img src="/forme.svg" alt="Forme logo" className="h-12 w-12 object-contain" />
           <h1 className="text-lg font-semibold text-[var(--color-text-primary)]">Forme</h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <Button variant="primary" size="sm" onClick={handleNewNamed} disabled={creating} loading={creating}>
             New project
           </Button>
+          <ProfileMenu />
         </div>
       </header>
 
-        <section className="relative min-h-screen overflow-hidden bg-cover bg-center" style={{ backgroundImage: "url(/formebg.svg)" }}>
+        <section className="relative min-h-screen overflow-hidden bg-cover bg-center" style={{ backgroundImage: "url(/heroo.png)" }}>
+          {/* White gradient: stronger at the bottom sides, less in the middle */}
+          <div className="absolute inset-0 z-0" style={{
+            background:
+              "radial-gradient(ellipse 60% 45% at 0% 88%, #fdfcfa 0%, #fdfcfa 40%, rgba(253,252,250,0.7) 70%, transparent 100%)," +
+              "radial-gradient(ellipse 60% 45% at 100% 88%, #fdfcfa 0%, #fdfcfa 40%, rgba(253,252,250,0.7) 70%, transparent 100%)",
+          }} />
           <div className="relative z-10 flex min-h-screen flex-col items-center justify-center px-8 py-16 text-center">
             <div className="max-w-xl mx-auto relative w-full">
               <div className="p-px rounded-full bg-gradient-to-r from-[#F45B3C] via-[#FF6B45] to-[#FFD0BC] shadow-lg">
