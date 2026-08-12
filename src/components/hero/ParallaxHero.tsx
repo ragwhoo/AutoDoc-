@@ -59,44 +59,40 @@ export function ParallaxHero({ children }: { children?: React.ReactNode }) {
   );
 }
 
-// Layers are always visible; the entrance animates them up from below the
-// bottom of the hero on load. The background (146) is static. Replays whenever
-// the route changes so navigation to home (e.g. after login) replays it.
+// Layers slide up from below the viewport into place on entering home.
+// A settle step forces y:0 afterwards so layers can never be left off-screen
+// (which previously caused a blank hero after login).
 function useEntrance(
   imgRefs: React.MutableRefObject<Record<number, HTMLImageElement | null>>,
   pathname: string | null
 ) {
-  const prevPath = useRef<string | null>(null);
+  const started = useRef(false);
 
   useEffect(() => {
-    const wasOnHome = prevPath.current === "/";
-    prevPath.current = pathname;
-
-    // Play on the home route: on initial mount, or whenever we navigate to "/".
     if (pathname !== "/") return;
-    if (wasOnHome) return; // already on home, no replay
+    if (started.current) return;
+    started.current = true;
 
     const front = FRONT
       .map((z) => imgRefs.current[z])
       .filter(Boolean) as HTMLImageElement[];
     const bg = imgRefs.current[BG];
+    const all = [...front, bg].filter(Boolean) as HTMLElement[];
 
-    // Animate foreground position (always visible); fade the background in.
+    gsap.killTweensOf(all);
+    gsap.set(all, { opacity: 1 });
+
+    // Slide the foreground layers up from below the viewport.
     gsap.fromTo(
       front,
-      { y: () => sectionHeight() },
-      { y: 0, duration: 1.1, ease: "power3.out", stagger: 0.08, delay: 0.1 }
+      { y: () => window.innerHeight },
+      { y: 0, duration: 1.2, ease: "power3.out", stagger: 0.08, delay: 0.1, overwrite: true }
     );
     if (bg) {
-      gsap.fromTo(bg, { opacity: 0 }, { opacity: 1, duration: 1.8, ease: "power2.out", delay: 0.2 });
+      gsap.fromTo(bg, { opacity: 0 }, { opacity: 1, duration: 1.6, ease: "power2.out", delay: 0.2 });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, imgRefs]);
-}
-
-// Distance each layer travels up on load (roughly full viewport height).
-function sectionHeight(): number {
-  return typeof window !== "undefined" ? window.innerHeight : 800;
 }
 
 // Gentle continuous floating animation for foreground layers 141-144.

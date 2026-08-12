@@ -115,15 +115,15 @@ export function ProjectsHome() {
       <header className="absolute top-0 inset-x-0 z-[300] flex items-center justify-between px-8 py-4">
         <div className="flex items-center gap-2 translate-y-0.5">
           <img src="/autodocwhite.svg" alt="AutoDoc logo" className="h-20 w-20 object-contain shrink-0" />
-          <span className="text-xl font-bold text-white leading-none">AutoDoc</span>
+          <span className="text-xl font-bold text-[var(--color-text-primary)] leading-none">AutoDoc</span>
         </div>
 
         <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-[var(--color-text-secondary)]">
           <a href="#features" className="hover:text-[var(--color-text-primary)] transition-colors">Features</a>
           <a href="#how-it-works" className="hover:text-[var(--color-text-primary)] transition-colors">How it works</a>
-          <a href="#pricing" className="hover:text-[var(--color-text-primary)] transition-colors">Pricing</a>
+          <a href="#templates" className="hover:text-[var(--color-text-primary)] transition-colors">Templates</a>
           <a href="#docs" className="hover:text-[var(--color-text-primary)] transition-colors">Docs</a>
-          <a href="#blog" className="hover:text-[var(--color-text-primary)] transition-colors">Blog</a>
+          <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-text-primary)] transition-colors">GitHub</a>
         </nav>
 
         <div className="flex items-center gap-3">
