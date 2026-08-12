@@ -48,13 +48,13 @@ export function ProjectsHome() {
     load();
   }, []);
 
-  const createProject = async (document: DocumentSchema) => {
+  const createProject = async (document: DocumentSchema, name = "Untitled") => {
     setCreating(true);
     try {
       const res = await fetch("/api/projects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: "Untitled", document }),
+        body: JSON.stringify({ name, document }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.error ?? "Failed to create project");
@@ -80,6 +80,31 @@ export function ProjectsHome() {
     }
   };
 
+  const renameProject = async (id: string, name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    try {
+      const res = await fetch(`/api/projects/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: trimmed }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error ?? "Failed to rename project");
+      }
+      setProjects((p) => p.map((x) => (x.id === id ? { ...x, name: trimmed } : x)));
+      toast("success", "Project renamed");
+    } catch (e) {
+      toast("error", e instanceof Error ? e.message : "Failed to rename project");
+    }
+  };
+
+  const handleNewNamed = () => {
+    const name = window.prompt("Project name:", "Untitled");
+    createProject(emptyDocument(), name || "Untitled");
+  };
+
   return (
     <div className="min-h-screen bg-[var(--color-bg)]">
       <header className="absolute top-0 inset-x-0 z-20 flex items-center justify-between px-8 py-5">
@@ -91,7 +116,7 @@ export function ProjectsHome() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="primary" size="sm" onClick={() => createProject(emptyDocument())} disabled={creating} loading={creating}>
+          <Button variant="primary" size="sm" onClick={handleNewNamed} disabled={creating} loading={creating}>
             New project
           </Button>
         </div>
@@ -161,50 +186,101 @@ export function ProjectsHome() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {filtered.map((p) => (
-              <div key={p.id} className="group bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius-lg)] overflow-hidden hover:shadow-lg transition-shadow">
-                <Link href={`/editor/${p.id}`} className="block">
-                  <div className="aspect-[3/4] bg-[var(--color-surface-hover)] overflow-hidden">
-                    {p.document ? (
-                      <DocumentPreview document={p.document} />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-muted)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-                          <polyline points="14,2 14,8 20,8" />
-                        </svg>
-                      </div>
-                    )}
-                  </div>
-                  <div className="p-3 border-t border-[var(--color-border-subtle)]">
-                    <div className="flex items-center justify-between">
-                      <div className="min-w-0">
-                        <div className="text-sm font-medium text-[var(--color-text-primary)] truncate">{p.name}</div>
-                        <div className="text-xs text-[var(--color-text-muted)] mt-0.5">
-                          {new Date(p.updatedAt).toLocaleString()}
-                        </div>
-                      </div>
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          deleteProject(p.id);
-                        }}
-                        className="text-[var(--color-text-muted)] hover:text-[var(--color-error)] p-1 rounded-[var(--radius-sm)] hover:bg-red-50 transition-colors"
-                        title="Delete project"
-                      >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="3,6 5,6 21,6" />
-                          <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" />
-                          <path d="M10 11v6M14 11v6" />
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
-                </Link>
-              </div>
+              <ProjectCard
+                key={p.id}
+                project={p}
+                onRename={renameProject}
+                onDelete={deleteProject}
+              />
             ))}
           </div>
         )}
         </main>
+    </div>
+  );
+}
+
+function ProjectCard({
+  project,
+  onRename,
+  onDelete,
+}: {
+  project: ProjectSummary;
+  onRename: (id: string, name: string) => void;
+  onDelete: (id: string) => void;
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const handleRename = () => {
+    setMenuOpen(false);
+    const name = window.prompt("Rename project:", project.name);
+    if (name) onRename(project.id, name);
+  };
+
+  return (
+    <div className="group bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[16px] overflow-hidden shadow-sm hover:shadow-lg hover:border-[var(--color-border)] transition-all">
+      <Link href={`/editor/${project.id}`} className="block">
+        <div className="aspect-[210/297] bg-white overflow-hidden">
+          {project.document ? (
+            <DocumentPreview document={project.document} />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-muted)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                <polyline points="14,2 14,8 20,8" />
+              </svg>
+            </div>
+          )}
+        </div>
+      </Link>
+      <div className="p-3 border-t border-[var(--color-border-subtle)]">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="text-sm font-medium text-[var(--color-text-primary)] truncate">{project.name}</div>
+            <div className="text-xs text-[var(--color-text-muted)] mt-0.5">
+              {new Date(project.updatedAt).toLocaleString()}
+            </div>
+          </div>
+          <div className="relative shrink-0">
+            <button
+              onClick={(e) => {
+                e.preventDefault();
+                setMenuOpen((o) => !o);
+              }}
+              className="text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] p-1 rounded-[var(--radius-sm)] hover:bg-[var(--color-surface-hover)] transition-colors"
+              title="More"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="12" cy="5" r="1.6" />
+                <circle cx="12" cy="12" r="1.6" />
+                <circle cx="12" cy="19" r="1.6" />
+              </svg>
+            </button>
+            {menuOpen && (
+              <>
+                <div className="fixed inset-0 z-30" onClick={() => setMenuOpen(false)} />
+                <div className="absolute right-0 top-full mt-1 z-40 w-40 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius)] shadow-lg p-1">
+                  <button
+                    onClick={handleRename}
+                    className="w-full text-left text-sm px-3 py-2 rounded-[var(--radius-sm)] hover:bg-[var(--color-surface-hover)] transition-colors"
+                  >
+                    Rename
+                  </button>
+                  <button
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onDelete(project.id);
+                    }}
+                    className="w-full text-left text-sm px-3 py-2 rounded-[var(--radius-sm)] text-[var(--color-error)] hover:bg-red-50 transition-colors"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

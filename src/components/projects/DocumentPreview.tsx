@@ -1,135 +1,72 @@
 "use client";
+import { useEffect, useRef, useState } from "react";
 import type { DocumentSchema } from "@/domain/schema";
-import { textFontFamily, textStyle } from "@/domain/typography";
+import { DocumentElementView } from "@/components/document/DocumentElementView";
+
+// A4 in CSS px (96dpi): 210mm x 297mm
+const PAGE_W_PX = 793.7;
+const PAGE_H_PX = 1122.5;
 
 export function DocumentPreview({ document }: { document: DocumentSchema }) {
   const { theme } = document;
+  const m = document.page.margins;
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
 
-  // Approximate one A4 page height in mm (minus margins) to cap the preview.
-  const PAGE_H_MM = document.page.margins
-    ? 297 - document.page.margins.top - document.page.margins.bottom
-    : 257;
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const update = () => {
+      const w = el.clientWidth;
+      if (w > 0) setScale(w / PAGE_W_PX);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
-  // Estimate the rendered height (mm) of a single leaf element.
-  const estimateHeight = (el: DocumentSchema["elements"][number]): number => {
-    switch (el.type) {
-      case "text":
-        return (el.style?.fontSize ?? 12) * 1.4;
-      case "section":
-        return 14 + el.children.reduce((sum, c) => sum + estimateHeight(c), 0);
-      case "field":
-        return 14;
-      case "image":
-        return el.style?.height ?? 30;
-      case "divider":
-        return 6;
-      case "bulletList":
-        return 14 + el.items.length * 12;
-      case "table":
-        return 12 + el.rows.length * 14;
-      case "pageBreak":
-        return PAGE_H_MM;
-      default:
-        return 12;
-    }
-  };
-
-  // Collect top-level elements that fit within one page.
-  const pageElements: DocumentSchema["elements"] = [];
-  let used = 0;
-  for (const el of document.elements) {
-    if (el.type === "pageBreak") break;
-    const h = estimateHeight(el);
-    if (used + h > PAGE_H_MM) break;
-    used += h;
-    pageElements.push(el);
-  }
-
-  const renderElement = (el: DocumentSchema["elements"][number], index: number) => {
-    if (el.type === "section") {
-      return (
-        <div key={el.id}>
-          <div style={{ fontFamily: theme.headingFont || theme.fontFamily, fontSize: 8, fontWeight: 700, margin: "0 0 2px" }}>
-            {el.title}
-          </div>
-          {el.children.map((c, i) => renderLeaf(c, i))}
-        </div>
-      );
-    }
-    return renderLeaf(el as never, index);
-  };
-
-  const renderLeaf = (el: DocumentSchema["elements"][number], index: number) => {
-    switch (el.type) {
-      case "text": {
-        const st = textStyle(el, theme);
-        return (
-          <div
-            key={el.id}
-            style={{
-              fontFamily: textFontFamily(el, theme),
-              fontSize: st.fontSize * 0.32,
-              fontWeight: st.fontWeight,
-              color: st.color,
-              lineHeight: 1.3,
-              margin: "0 0 2px",
-              overflow: "hidden",
-              whiteSpace: "nowrap",
-              textOverflow: "ellipsis",
-            }}
-          >
-            {el.content}
-          </div>
-        );
-      }
-      case "field": {
-        const v = el.value ?? el.label;
-        return (
-          <div key={el.id} style={{ fontSize: 3.5, margin: "0 0 2px", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
-            {v}
-          </div>
-        );
-      }
-      case "image":
-        return (
-          <div key={el.id} style={{ width: "100%", height: 6, background: "var(--color-surface-hover)", borderRadius: 2, margin: "0 0 2px" }} />
-        );
-      case "divider":
-        return <div key={el.id} style={{ height: 1, background: "#ccc", margin: "0 0 2px" }} />;
-      case "bulletList":
-        return (
-          <div key={el.id} style={{ fontSize: 3.5, margin: "0 0 2px" }}>
-            {el.items.slice(0, 3).map((it, i) => (
-              <div key={i} style={{ overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
-                • {it}
-              </div>
-            ))}
-          </div>
-        );
-      case "table":
-        return (
-          <div key={el.id} style={{ fontSize: 3.5, margin: "0 0 2px" }}>
-            {el.rows.slice(0, 3).map((r, i) => (
-              <div key={i}>{r.join(" · ")}</div>
-            ))}
-          </div>
-        );
-      default:
-        return null;
-    }
-  };
+  // Page count = number of explicit page breaks + 1.
+  const pageCount = document.elements.filter((e) => e.type === "pageBreak").length + 1;
 
   return (
-    <div
-      className="w-full h-full overflow-hidden bg-white"
-      style={{
-        padding: "4px 5px",
-        fontFamily: `${theme.fontFamily}, sans-serif`,
-        fontSize: 3.5,
-        color: "#111",
-      }}
-    >
-      {pageElements.map((el, i) => renderElement(el, i))}
+    <div ref={wrapRef} className="w-full overflow-hidden bg-white" style={{ borderRadius: "var(--radius-sm)" }}>
+      <div
+        className="relative"
+        style={{
+          width: `${PAGE_W_PX * scale}px`,
+          height: `${PAGE_H_PX * scale}px`,
+          overflow: "hidden",
+          backgroundColor: "#fff",
+        }}
+      >
+        {/* True-size A4 page, scaled down to fit */}
+        <div
+          style={{
+            width: `${PAGE_W_PX}px`,
+            height: `${PAGE_H_PX}px`,
+            transform: `scale(${scale})`,
+            transformOrigin: "top left",
+            fontFamily: `${theme.fontFamily}, sans-serif`,
+            fontSize: 12,
+            lineHeight: 1.5,
+            color: "#111111",
+            padding: `${m.top}mm ${m.right}mm ${m.bottom}mm ${m.left}mm`,
+          }}
+        >
+          {document.elements
+            .filter((e) => e.type !== "pageBreak")
+            .map((el) => (
+              <DocumentElementView key={el.id} el={el} theme={theme} />
+            ))}
+        </div>
+
+        {pageCount > 1 && (
+          <div className="absolute bottom-1.5 right-2 px-1.5 py-0.5 rounded-full text-[10px] font-medium text-white/90 bg-black/50 backdrop-blur-sm">
+            {pageCount} {pageCount === 1 ? "page" : "pages"}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

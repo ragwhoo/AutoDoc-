@@ -29,11 +29,18 @@ export async function PUT(req: Request, ctx: Ctx) {
       return NextResponse.json({ error: "document is required" }, { status: 400 });
     }
     await ensureSchema();
-    const name = body.name?.trim() || "Untitled";
+    // Only update the name when explicitly provided; preserve it otherwise.
+    if (body.name !== undefined) {
+      const name = body.name.trim() || "Untitled";
+      await query()`
+        UPDATE projects SET document = ${JSON.stringify(body.document)}::jsonb, name = ${name}, updated_at = now() WHERE id = ${id}
+      `;
+      return NextResponse.json({ id, name });
+    }
     await query()`
-      UPDATE projects SET document = ${JSON.stringify(body.document)}::jsonb, name = ${name}, updated_at = now() WHERE id = ${id}
+      UPDATE projects SET document = ${JSON.stringify(body.document)}::jsonb, updated_at = now() WHERE id = ${id}
     `;
-    return NextResponse.json({ id, name });
+    return NextResponse.json({ id });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Failed to save project" }, { status: 500 });
   }
