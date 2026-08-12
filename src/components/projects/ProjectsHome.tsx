@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { DocumentPreview } from "./DocumentPreview";
+import { useLenisSmoothScroll } from "@/lib/useLenisSmoothScroll";
 import type { DocumentSchema } from "@/domain/schema";
 import { emptyDocument } from "@/lib/demo";
 
@@ -23,6 +24,8 @@ export function ProjectsHome() {
   const [search, setSearch] = useState("");
   const router = useRouter();
   const { toast } = useToast();
+
+  useLenisSmoothScroll();
 
   const filtered = projects.filter((p) =>
     p.name.toLowerCase().includes(search.trim().toLowerCase())
@@ -79,7 +82,7 @@ export function ProjectsHome() {
 
   return (
     <div className="min-h-screen bg-[var(--color-bg)]">
-      <header className="flex items-center justify-between px-8 py-5 bg-[var(--color-surface)] border-b border-[var(--color-border-subtle)]">
+      <header className="absolute top-0 inset-x-0 z-20 flex items-center justify-between px-8 py-5">
         <div className="flex items-center gap-3">
           <img src="/forme.svg" alt="Forme logo" className="h-12 w-12 object-contain" />
           <div>
@@ -94,39 +97,33 @@ export function ProjectsHome() {
         </div>
       </header>
 
-      <section className="relative overflow-hidden bg-cover bg-center" style={{ backgroundImage: "url(/herobg.svg)" }}>
-        <div className="relative z-10 px-8 py-16 text-center">
-          <h2 className="text-3xl md:text-4xl font-bold text-[var(--color-text-primary)] mb-3">
-            Create beautiful documents
-          </h2>
-          <p className="text-[var(--color-text-secondary)] max-w-xl mx-auto mb-8">
-            Draft, design, and export professional documents with AI assistance.
-          </p>
-          <div className="max-w-xl mx-auto relative">
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="var(--color-text-muted)"
-              strokeWidth="2"
-              className="absolute left-4 top-1/2 -translate-y-1/2"
-            >
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search your documents…"
-              className="w-full pl-11 pr-4 h-12 text-sm bg-[var(--color-surface)] border border-[var(--color-border)] rounded-full shadow-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)] focus:border-transparent transition-all"
-            />
+        <section className="relative min-h-screen overflow-hidden bg-cover bg-center" style={{ backgroundImage: "url(/formebg.svg)" }}>
+          <div className="relative z-10 flex min-h-screen flex-col items-center justify-center px-8 py-16 text-center">
+            <div className="max-w-xl mx-auto relative w-full">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="var(--color-text-muted)"
+                strokeWidth="2"
+                className="absolute left-4 top-1/2 -translate-y-1/2"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search your documents…"
+                className="w-full pl-11 pr-4 h-12 text-sm bg-[var(--color-surface)] border border-[var(--color-border)] rounded-full shadow-lg focus:outline-none transition-all"
+              />
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <main className="px-8 py-8">
+        <main className="px-8 py-8">
         {error && (
           <div className="mb-6 flex items-center justify-between bg-red-50 border border-red-200 rounded-[var(--radius)] px-4 py-3">
             <span className="text-sm text-[var(--color-error)]">{error}</span>
@@ -207,7 +204,7 @@ export function ProjectsHome() {
             ))}
           </div>
         )}
-      </main>
+        </main>
     </div>
   );
 }
