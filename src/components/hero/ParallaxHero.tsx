@@ -3,13 +3,23 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import gsap from "gsap";
 
-const LAYERS = [140, 141, 142, 143, 144, 145, 146];
+const LAYERS = [139, 140, 141, 142, 143, 144];
+// Front-to-back stacking order (index 0 = frontmost).
+// 141 sits behind 140.
+const ORDER = [144, 143, 142, 140, 141, 139];
+const BG = 139;
+const FRONT = [144, 143, 142, 140, 141];
+
+function layerZ(z: number): number {
+  return ORDER.length - ORDER.indexOf(z);
+}
 
 export function ParallaxHero({ children }: { children?: React.ReactNode }) {
   const imgRefs = useRef<Record<number, HTMLImageElement | null>>({});
   const pathname = usePathname();
 
   useEntrance(imgRefs, pathname);
+  useFloating(imgRefs, pathname);
 
   return (
     <section className="relative min-h-screen overflow-hidden bg-[var(--color-surface-hover)]">
@@ -17,18 +27,27 @@ export function ParallaxHero({ children }: { children?: React.ReactNode }) {
         <div
           key={z}
           className="absolute inset-0"
-          style={{ zIndex: 300 - z, pointerEvents: "none" }}
+          style={{ zIndex: layerZ(z), pointerEvents: "none" }}
         >
           <img
             ref={(el) => {
               imgRefs.current[z] = el;
             }}
-            src={`/parallax/${z}.png`}
+            src={z === BG ? "/newbg.png" : `/parallax1/${z}.png`}
             alt=""
             className="w-full h-full object-cover"
-            style={z === 146 ? { imageRendering: "auto", WebkitFontSmoothing: "antialiased" } : undefined}
+            style={z === BG ? { imageRendering: "auto", WebkitFontSmoothing: "antialiased" } : undefined}
             draggable={false}
           />
+          {z === BG && (
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(to bottom, transparent 0%, transparent 60%, #fdfcfa 100%)",
+              }}
+            />
+          )}
         </div>
       ))}
 
@@ -57,10 +76,10 @@ function useEntrance(
     if (pathname !== "/") return;
     if (wasOnHome) return; // already on home, no replay
 
-    const front = [140, 141, 142, 143, 144, 145]
+    const front = FRONT
       .map((z) => imgRefs.current[z])
       .filter(Boolean) as HTMLImageElement[];
-    const bg = imgRefs.current[146];
+    const bg = imgRefs.current[BG];
 
     // Animate foreground position (always visible); fade the background in.
     gsap.fromTo(
@@ -78,4 +97,38 @@ function useEntrance(
 // Distance each layer travels up on load (roughly full viewport height).
 function sectionHeight(): number {
   return typeof window !== "undefined" ? window.innerHeight : 800;
+}
+
+// Gentle continuous floating animation for foreground layers 141-144.
+function useFloating(
+  imgRefs: React.MutableRefObject<Record<number, HTMLImageElement | null>>,
+  pathname: string | null
+) {
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (pathname !== "/") return;
+    if (started.current) return;
+    started.current = true;
+
+    const targets = [141, 142, 143, 144]
+      .map((z) => imgRefs.current[z])
+      .filter(Boolean) as HTMLImageElement[];
+
+    targets.forEach((el, i) => {
+      gsap.to(el, {
+        y: 12 + (i % 2) * 6,
+        duration: 3.2 + i * 0.4,
+        ease: "sine.inOut",
+        yoyo: true,
+        repeat: -1,
+        delay: 1.4,
+      });
+    });
+
+    return () => {
+      gsap.killTweensOf(targets);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname, imgRefs]);
 }

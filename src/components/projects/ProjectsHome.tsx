@@ -126,6 +126,14 @@ export function ProjectsHome() {
       </header>
 
         <ParallaxHero>
+          <div className="mb-8">
+            <h1 className="text-5xl md:text-7xl font-bold tracking-tight text-[var(--color-text-primary)]">
+              Your documents, on autopilot.
+            </h1>
+            <p className="mt-4 text-xl md:text-2xl font-medium text-[var(--color-text-secondary)]">
+              Describe what you need. AutoDoc handles the rest.
+            </p>
+          </div>
           <div className="max-w-xl mx-auto relative w-full">
             <div className="p-px rounded-full bg-gradient-to-r from-[#F45B3C] via-[#FF6B45] to-[#FFD0BC] shadow-lg">
               <div className="flex items-center bg-white rounded-full pl-11 pr-4">
