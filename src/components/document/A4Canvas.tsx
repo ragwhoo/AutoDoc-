@@ -67,7 +67,7 @@ export function A4Canvas({
   const edgeStyle = (edge: DragEdge): React.CSSProperties => {
     const base: React.CSSProperties = { position: "absolute", zIndex: 10, pointerEvents: "auto" };
     const active = drag === edge;
-    const color = active ? "#0ea5e9" : "rgba(14,165,233,0.35)";
+    const color = active ? "var(--color-accent)" : "rgba(232, 93, 78, 0.2)";
     switch (edge) {
       case "top":
         return { ...base, top: 0, left: 0, right: 0, height: `${margins.top}mm`, cursor: "ns-resize", backgroundColor: color };
@@ -85,9 +85,9 @@ export function A4Canvas({
       position: "absolute",
       width: 12,
       height: 12,
-      borderRadius: 2,
-      backgroundColor: "#0284c7",
-      boxShadow: "0 1px 3px rgba(0,0,0,0.4)",
+      borderRadius: "50%",
+      backgroundColor: "var(--color-accent)",
+      boxShadow: "0 2px 4px rgba(0,0,0,0.2)",
       zIndex: 11,
       pointerEvents: "auto",
       transform: "translate(-50%, -50%)",
@@ -112,7 +112,7 @@ export function A4Canvas({
   });
 
   return (
-    <div className="overflow-auto w-full h-full bg-neutral-200 p-8">
+    <div className="workspace-bg overflow-auto w-full h-full p-8">
       <div
         ref={sheetRef}
         className="relative bg-white shadow-xl mx-auto"

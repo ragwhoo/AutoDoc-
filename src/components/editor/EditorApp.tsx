@@ -12,6 +12,7 @@ import { PropertiesPanel } from "./PropertiesPanel";
 import { AiPanel } from "./AiPanel";
 import { JsonPanel } from "./JsonPanel";
 import { GeneratePanel } from "./GeneratePanel";
+import { ToastProvider } from "@/components/ui/Toast";
 import { ImportPdfModal } from "./ImportPdfModal";
 
 type View = "visual" | "json";
@@ -218,7 +219,8 @@ export default function EditorApp() {
   }, [resetTo]);
 
   return (
-    <div className="h-screen flex flex-col bg-neutral-100">
+    <ToastProvider>
+      <div className="h-screen flex flex-col bg-[var(--color-bg)]">
       <Toolbar
         canUndo={history.length > 0}
         canRedo={future.length > 0}
@@ -316,6 +318,7 @@ export default function EditorApp() {
           </button>
         </div>
       )}
-    </div>
+      </div>
+    </ToastProvider>
   );
 }

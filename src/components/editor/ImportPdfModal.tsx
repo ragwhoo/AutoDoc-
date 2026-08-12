@@ -1,6 +1,9 @@
 "use client";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Segmented } from "@/components/ui/Segmented";
+import { useToast } from "@/components/ui/Toast";
 
 export function ImportPdfModal({
   onClose,
@@ -14,6 +17,7 @@ export function ImportPdfModal({
   const [mode, setMode] = useState<"file" | "url">("file");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { toast } = useToast();
 
   const handleImport = async () => {
     setError(null);
@@ -41,8 +45,11 @@ export function ImportPdfModal({
           : undefined;
       onImported(data.document, warning);
       onClose();
+      toast("success", "PDF imported");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "PDF import failed.");
+      const msg = e instanceof Error ? e.message : "PDF import failed.";
+      setError(msg);
+      toast("error", msg);
     } finally {
       setBusy(false);
     }
@@ -50,24 +57,20 @@ export function ImportPdfModal({
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg shadow-xl w-96 p-5">
-        <h2 className="text-base font-semibold mb-4">Import PDF</h2>
-        <div className="flex gap-2 mb-4">
-          <button
-            className={`flex-1 py-1.5 rounded text-sm ${mode === "file" ? "bg-neutral-900 text-white" : "bg-neutral-100"}`}
-            onClick={() => setMode("file")}
-          >
-            Upload file
-          </button>
-          <button
-            className={`flex-1 py-1.5 rounded text-sm ${mode === "url" ? "bg-neutral-900 text-white" : "bg-neutral-100"}`}
-            onClick={() => setMode("url")}
-          >
-            Paste URL
-          </button>
+      <div className="bg-[var(--color-surface)] rounded-[var(--radius-lg)] shadow-xl w-96 p-5">
+        <h2 className="text-base font-semibold mb-4 text-[var(--color-text-primary)]">Import PDF</h2>
+        <div className="mb-4">
+          <Segmented<"file" | "url">
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: "file", label: "Upload file" },
+              { value: "url", label: "Paste URL" },
+            ]}
+          />
         </div>
         {mode === "file" ? (
-          <label className="flex flex-col items-center justify-center gap-2 w-full border-2 border-dashed border-neutral-300 rounded-lg py-8 mb-4 cursor-pointer hover:border-neutral-400 transition-colors">
+          <label className="flex flex-col items-center justify-center gap-2 w-full border-2 border-dashed border-[var(--color-border)] rounded-[var(--radius-lg)] py-8 mb-4 cursor-pointer hover:border-[var(--color-accent)] transition-colors">
             <input
               key="file"
               type="file"
@@ -75,26 +78,26 @@ export function ImportPdfModal({
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
               className="hidden"
             />
-            <span className="text-sm text-neutral-500">
+            <span className="text-sm text-[var(--color-text-secondary)]">
               {file ? file.name : "Click to choose a PDF file"}
             </span>
           </label>
         ) : (
-          <input
+          <Input
             key="url"
             type="url"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://example.com/doc.pdf"
-            className="w-full border border-neutral-300 rounded px-3 py-2 text-sm mb-4"
+            className="mb-4"
           />
         )}
-        {error && <p className="text-red-600 text-sm mb-3">{error}</p>}
+        {error && <p className="text-[var(--color-error)] text-sm mb-3">{error}</p>}
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={handleImport} disabled={busy}>
+          <Button variant="primary" onClick={handleImport} disabled={busy} loading={busy}>
             {busy ? "Importing…" : "Import"}
           </Button>
         </div>
