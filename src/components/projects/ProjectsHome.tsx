@@ -112,7 +112,7 @@ export function ProjectsHome() {
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: "#fdfcfa" }}>
-      <header className="absolute top-0 inset-x-0 z-20 flex items-center justify-between px-8 py-5">
+      <header className="absolute top-0 inset-x-0 z-[300] flex items-center justify-between px-8 py-5">
         <div className="flex items-center gap-3">
           <img src="/forme.svg" alt="Forme logo" className="h-12 w-12 object-contain" />
           <h1 className="text-lg font-semibold text-[var(--color-text-primary)]">Forme</h1>
