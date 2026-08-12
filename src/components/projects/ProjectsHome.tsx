@@ -113,10 +113,7 @@ export function ProjectsHome() {
       <header className="absolute top-0 inset-x-0 z-20 flex items-center justify-between px-8 py-5">
         <div className="flex items-center gap-3">
           <img src="/forme.svg" alt="Forme logo" className="h-12 w-12 object-contain" />
-          <div>
-            <h1 className="text-lg font-semibold text-[var(--color-text-primary)]">Forme</h1>
-            <p className="text-xs text-[var(--color-text-muted)]">Your documents</p>
-          </div>
+          <h1 className="text-lg font-semibold text-[var(--color-text-primary)]">Forme</h1>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="primary" size="sm" onClick={handleNewNamed} disabled={creating} loading={creating}>
