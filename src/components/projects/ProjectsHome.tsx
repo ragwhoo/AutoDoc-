@@ -128,25 +128,28 @@ export function ProjectsHome() {
         <section className="relative min-h-screen overflow-hidden bg-cover bg-center" style={{ backgroundImage: "url(/formebg.svg)" }}>
           <div className="relative z-10 flex min-h-screen flex-col items-center justify-center px-8 py-16 text-center">
             <div className="max-w-xl mx-auto relative w-full">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="var(--color-text-muted)"
-                strokeWidth="2"
-                className="absolute left-4 top-1/2 -translate-y-1/2"
-              >
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search your documents…"
-                className="w-full pl-11 pr-4 h-12 text-sm bg-[var(--color-surface)] border border-[var(--color-border)] rounded-full shadow-lg focus:outline-none transition-all"
-              />
+              <div className="p-px rounded-full bg-gradient-to-r from-[#F45B3C] via-[#FF6B45] to-[#FFD0BC] shadow-lg">
+                <div className="flex items-center bg-white rounded-full pl-11 pr-4">
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="var(--color-accent)"
+                    strokeWidth="2"
+                    className="absolute left-4"
+                  >
+                    <path d="M12 3l1.9 5.8a2 2 0 001.3 1.3L21 12l-5.8 1.9a2 2 0 00-1.3 1.3L12 21l-1.9-5.8a2 2 0 00-1.3-1.3L3 12l5.8-1.9a2 2 0 001.3-1.3L12 3z" />
+                  </svg>
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search your documents…"
+                    className="w-full h-12 text-sm bg-transparent focus:outline-none"
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -282,7 +285,7 @@ function ProjectCard({
   return (
     <div className="group bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[16px] shadow-sm hover:shadow-lg hover:border-[var(--color-border)] transition-all">
       <Link href={`/editor/${project.id}`} className="block">
-        <div className="aspect-[210/297] bg-white overflow-hidden rounded-t-[16px]">
+        <div className="aspect-[210/148.5] bg-white overflow-hidden rounded-t-[16px]">
           {project.document ? (
             <DocumentPreview document={project.document} />
           ) : (
@@ -361,9 +364,9 @@ function ActionBanner({
   darkText?: boolean;
 }) {
   const cards = [
-    { left: "20px", top: "32px", rotate: "-8deg" },
-    { left: "70px", top: "24px", rotate: "3deg" },
-    { left: "120px", top: "28px", rotate: "10deg" },
+    { left: "20px", top: "52px", rotate: "-8deg" },
+    { left: "70px", top: "44px", rotate: "3deg" },
+    { left: "120px", top: "48px", rotate: "10deg" },
   ];
   const fg = darkText ? "#242424" : "#FFFFFF";
   const fgMuted = darkText ? "rgba(36,36,36,0.75)" : "rgba(255,255,255,0.85)";

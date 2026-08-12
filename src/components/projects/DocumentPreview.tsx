@@ -26,21 +26,18 @@ export function DocumentPreview({ document }: { document: DocumentSchema }) {
     return () => ro.disconnect();
   }, []);
 
-  // Page count = number of explicit page breaks + 1.
   const pageCount = document.elements.filter((e) => e.type === "pageBreak").length + 1;
 
   return (
-    <div ref={wrapRef} className="w-full overflow-hidden bg-white" style={{ borderRadius: "var(--radius-sm)" }}>
+    <div ref={wrapRef} className="relative w-full h-full overflow-hidden bg-[var(--color-surface-hover)]">
+      {/* Centered A4 "page" card that renders the document */}
       <div
-        className="relative"
+        className="absolute left-1/2 top-0 -translate-x-1/2 bg-white shadow-md border border-[var(--color-border-subtle)] overflow-hidden"
         style={{
           width: `${PAGE_W_PX * scale}px`,
-          height: `${PAGE_H_PX * scale}px`,
-          overflow: "hidden",
-          backgroundColor: "#fff",
+          height: `${PAGE_H_PX * scale * 0.5}px`,
         }}
       >
-        {/* True-size A4 page, scaled down to fit */}
         <div
           style={{
             width: `${PAGE_W_PX}px`,
@@ -60,13 +57,13 @@ export function DocumentPreview({ document }: { document: DocumentSchema }) {
               <DocumentElementView key={el.id} el={el} theme={theme} />
             ))}
         </div>
-
-        {pageCount > 1 && (
-          <div className="absolute bottom-1.5 right-2 px-1.5 py-0.5 rounded-full text-[10px] font-medium text-white/90 bg-black/50 backdrop-blur-sm">
-            {pageCount} {pageCount === 1 ? "page" : "pages"}
-          </div>
-        )}
       </div>
+
+      {pageCount > 1 && (
+        <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full text-[10px] font-medium text-white/90 bg-black/50 backdrop-blur-sm">
+          {pageCount} {pageCount === 1 ? "page" : "pages"}
+        </div>
+      )}
     </div>
   );
 }
