@@ -67,6 +67,7 @@ export default function EditorApp() {
   const [future, setFuture] = useState<DocumentSchema[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<View>("visual");
+  const [showMargins, setShowMargins] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [presets, setPresets] = useState<Preset[]>([]);
@@ -254,6 +255,7 @@ export default function EditorApp() {
                   margins={doc.page.margins}
                   fontFamily={doc.theme.fontFamily}
                   logo={doc.header.enabled ? doc.header.logo : null}
+                  showMargins={showMargins}
                   onLogoChange={(l) =>
                     updateDoc({ ...doc, header: { ...doc.header, logo: l } })
                   }
@@ -287,6 +289,8 @@ export default function EditorApp() {
               onMarginsChange={(m) =>
                 updateDoc({ ...doc, page: { ...doc.page, margins: { ...m, unit: "mm" } } })
               }
+              showMargins={showMargins}
+              onShowMarginsChange={setShowMargins}
               header={doc.header}
               onHeaderChange={(h) => updateDoc({ ...doc, header: h })}
               theme={doc.theme}

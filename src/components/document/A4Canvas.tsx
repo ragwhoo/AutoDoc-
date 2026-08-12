@@ -14,6 +14,7 @@ export function A4Canvas({
   logo,
   onLogoChange,
   fontFamily = "Inter",
+  showMargins = true,
 }: {
   children: ReactNode;
   margins: Margins;
@@ -21,6 +22,7 @@ export function A4Canvas({
   logo?: { src: string; align: "left" | "right"; x?: number; y?: number; width?: number } | null;
   onLogoChange?: (l: { src: string; align: "left" | "right"; x?: number; y?: number; width?: number }) => void;
   fontFamily?: string;
+  showMargins?: boolean;
 }) {
   const sheetRef = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<DragEdge | null>(null);
@@ -67,16 +69,29 @@ export function A4Canvas({
   const edgeStyle = (edge: DragEdge): React.CSSProperties => {
     const base: React.CSSProperties = { position: "absolute", zIndex: 10, pointerEvents: "auto" };
     const active = drag === edge;
-    const color = active ? "var(--color-accent)" : "rgba(232, 93, 78, 0.2)";
+    const lineColor = active ? "var(--color-accent)" : "rgba(232, 93, 78, 0.55)";
+    const fillColor = active ? "rgba(232, 93, 78, 0.12)" : "rgba(232, 93, 78, 0.05)";
     switch (edge) {
       case "top":
-        return { ...base, top: 0, left: 0, right: 0, height: `${margins.top}mm`, cursor: "ns-resize", backgroundColor: color };
+        return {
+          ...base, top: 0, left: 0, right: 0, height: `${margins.top}mm`, cursor: "ns-resize",
+          backgroundColor: fillColor, borderBottom: `1.5px dashed ${lineColor}`,
+        };
       case "bottom":
-        return { ...base, bottom: 0, left: 0, right: 0, height: `${margins.bottom}mm`, cursor: "ns-resize", backgroundColor: color };
+        return {
+          ...base, bottom: 0, left: 0, right: 0, height: `${margins.bottom}mm`, cursor: "ns-resize",
+          backgroundColor: fillColor, borderTop: `1.5px dashed ${lineColor}`,
+        };
       case "left":
-        return { ...base, left: 0, top: 0, bottom: 0, width: `${margins.left}mm`, cursor: "ew-resize", backgroundColor: color };
+        return {
+          ...base, left: 0, top: 0, bottom: 0, width: `${margins.left}mm`, cursor: "ew-resize",
+          backgroundColor: fillColor, borderRight: `1.5px dashed ${lineColor}`,
+        };
       case "right":
-        return { ...base, right: 0, top: 0, bottom: 0, width: `${margins.right}mm`, cursor: "ew-resize", backgroundColor: color };
+        return {
+          ...base, right: 0, top: 0, bottom: 0, width: `${margins.right}mm`, cursor: "ew-resize",
+          backgroundColor: fillColor, borderLeft: `1.5px dashed ${lineColor}`,
+        };
     }
   };
 
@@ -149,7 +164,7 @@ export function A4Canvas({
           </div>
         ) : null}
         {children}
-        {interactive && (
+        {interactive && showMargins && (
           <div className="absolute inset-0" style={{ pointerEvents: "none" }}>
             {(["top", "right", "bottom", "left"] as DragEdge[]).map((edge) => (
               <div key={edge}>

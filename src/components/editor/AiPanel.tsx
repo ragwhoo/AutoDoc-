@@ -2,7 +2,6 @@
 import { useState } from "react";
 import type { DocumentSchema } from "@/domain/schema";
 import { Button } from "@/components/ui/Button";
-import { TextArea } from "@/components/ui/TextArea";
 import { useToast } from "@/components/ui/Toast";
 
 export function AiPanel({
@@ -45,29 +44,36 @@ export function AiPanel({
   };
 
   return (
-    <div className="border-t border-[var(--color-border-subtle)] bg-[var(--color-surface)] p-4">
-      <div className="flex items-center gap-2 mb-2">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-[var(--color-accent)]">
+    <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-2 w-full max-w-xl px-4">
+      <div className="ai-pill w-full flex items-center gap-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-full shadow-lg pl-4 pr-2 py-1.5 transition-all">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent)" strokeWidth="2" className="shrink-0">
           <path d="M12 3l1.9 5.8a2 2 0 001.3 1.3L21 12l-5.8 1.9a2 2 0 00-1.3 1.3L12 21l-1.9-5.8a2 2 0 00-1.3-1.3L3 12l5.8-1.9a2 2 0 001.3-1.3L12 3z" />
         </svg>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">AI Assistant</h3>
-      </div>
-      <div className="flex gap-2">
-        <TextArea
-          rows={2}
-          placeholder="Change the employee name to Rahul Kumar…"
+        <input
+          type="text"
+          className="flex-1 bg-transparent outline-none text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] py-1.5"
+          style={{ boxShadow: 'none' }}
+          onFocus={(e) => (e.target.style.boxShadow = 'none')}
+          placeholder="Ask AI to edit… (Ctrl+Enter)"
           value={instruction}
           onChange={(e) => setInstruction(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) apply();
           }}
         />
-        <Button variant="primary" onClick={apply} disabled={busy || !instruction.trim()} loading={busy}>
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={apply}
+          disabled={busy || !instruction.trim()}
+          loading={busy}
+          className="rounded-full shrink-0"
+        >
           {busy ? "Working…" : "Apply"}
         </Button>
       </div>
       {summary && summary.length > 0 && (
-        <div className="mt-3 text-xs text-[var(--color-text-secondary)] bg-[var(--color-surface-hover)] rounded-[var(--radius-sm)] p-3">
+        <div className="text-xs text-[var(--color-text-secondary)] bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius)] shadow-lg px-4 py-3 max-w-md">
           <div className="font-medium mb-1">AI changed:</div>
           <ul className="list-disc pl-4 space-y-0.5">
             {summary.map((s) => (

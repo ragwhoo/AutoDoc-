@@ -21,7 +21,7 @@ export const Button = forwardRef<
   };
 
   const styles: Record<Variant, string> = {
-    primary: "bg-[var(--color-text-primary)] text-white border-transparent hover:bg-[var(--color-text-primary)]/90 active:scale-[0.98]",
+    primary: "bg-[var(--color-accent)] text-white border-transparent hover:bg-[var(--color-accent-hover)] active:scale-[0.98]",
     secondary: "bg-[var(--color-surface)] text-[var(--color-text-primary)] border-[var(--color-border)] hover:bg-[var(--color-surface-hover)] active:scale-[0.98]",
     ghost: "bg-transparent border-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] active:scale-[0.98]",
     icon: "bg-transparent border-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] rounded-[var(--radius-sm)] p-2 active:scale-[0.95]",

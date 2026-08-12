@@ -36,8 +36,8 @@
   --color-text-muted: #9A9A9A;
 
   /* Accent - coral/red */
-  --color-accent: #E85D4E;
-  --color-accent-hover: #D14A3C;
+  --color-accent: #D94838;
+  --color-accent-hover: #C13E30;
   --color-accent-subtle: #FEECE9;
 
   /* Semantic */
@@ -102,8 +102,11 @@ body {
   background-size: 20px 20px;
 }
 
-/* Focus visible */
-*:focus-visible {
+/* Focus visible - only for buttons and interactive controls */
+button:focus-visible,
+[role="button"]:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
@@ -125,4 +128,13 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-text-muted);
+}
+
+/* Edge glow for AI chatbox */
+.ai-pill {
+  transition: box-shadow 0.2s ease;
+}
+
+.ai-pill:hover {
+  box-shadow: 0 0 0 1px rgba(232, 93, 78, 0.25), 0 0 14px rgba(232, 93, 78, 0.35);
 }
