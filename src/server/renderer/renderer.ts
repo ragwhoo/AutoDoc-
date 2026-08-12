@@ -81,8 +81,9 @@ function renderElement(el: Element, theme: Theme): string {
     case "divider":
       return `<hr data-el="${esc(el.id)}" style="${base}border:0;border-top:1px solid #999;margin:2mm 0;" />`;
     case "bulletList": {
+      const st = textStyle({ role: "body", style: el.style }, theme);
       const items = el.items.map((i) => `<li>${esc(i)}</li>`).join("");
-      return `<ul data-el="${esc(el.id)}" style="${base};margin:1mm 0;padding-left:6mm;list-style:disc;">${items}</ul>`;
+      return `<ul data-el="${esc(el.id)}" style="${base};margin:1mm 0;padding-left:6mm;list-style:disc;font-family:'${esc(textFontFamily(el, theme))}',sans-serif;font-size:${st.fontSize}px;font-weight:${st.fontWeight};color:${esc(st.color)};line-height:${st.lineHeight};">${items}</ul>`;
     }
     case "table": {
       const rows = el.rows

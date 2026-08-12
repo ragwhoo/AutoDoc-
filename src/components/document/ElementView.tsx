@@ -82,17 +82,28 @@ export function ElementView({
           style={{ width: "100%", border: "0", borderTop: "1px solid #999", margin: "2mm 0" }}
         />
       );
-    case "bulletList":
+    case "bulletList": {
+      const st = textStyle({ role: "body", style: el.style }, theme);
       return wrap(
         <ul
           data-el={el.id}
-          style={{ margin: "1mm 0 3mm", paddingLeft: "6mm", fontSize: el.style?.fontSize, listStyle: "disc" }}
+          style={{
+            margin: "1mm 0 3mm",
+            paddingLeft: "6mm",
+            fontFamily: textFontFamily(el, theme),
+            fontSize: st.fontSize,
+            fontWeight: st.fontWeight,
+            color: st.color,
+            lineHeight: st.lineHeight,
+            listStyle: "disc",
+          }}
         >
           {el.items.map((item, i) => (
             <li key={i}>{item}</li>
           ))}
         </ul>
       );
+    }
     case "table":
       return wrap(
         <table
