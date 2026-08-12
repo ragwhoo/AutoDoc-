@@ -4,7 +4,7 @@ import { staggerIn } from "@/lib/animation";
 import type { DocumentSchema, Element } from "@/domain/schema";
 import { parseDocument } from "@/domain/validation";
 import { demoDocument } from "@/lib/demo";
-import { loadStored, saveStored, clearStored } from "@/lib/storage";
+import { useProject } from "@/lib/useProject";
 import { A4Canvas } from "@/components/document/A4Canvas";
 import { DocumentElementView } from "@/components/document/DocumentElementView";
 import { Toolbar } from "./Toolbar";
@@ -14,6 +14,7 @@ import { AiPanel } from "./AiPanel";
 import { JsonPanel } from "./JsonPanel";
 import { GeneratePanel } from "./GeneratePanel";
 import { ToastProvider } from "@/components/ui/Toast";
+import { Button } from "@/components/ui/Button";
 import { ImportPdfModal } from "./ImportPdfModal";
 
 type View = "visual" | "json";
@@ -60,9 +61,8 @@ function removeElement(elements: DocumentSchema["elements"], id: string): Docume
   return out;
 }
 
-export default function EditorApp() {
-  const [doc, setDoc] = useState<DocumentSchema>(() => demoDocument());
-  const [hydrated, setHydrated] = useState(false);
+export default function EditorApp({ projectId }: { projectId: string }) {
+  const { doc, setDoc, status, retry } = useProject(projectId);
   const [mode, setMode] = useState<Mode>("editor");
   const [history, setHistory] = useState<DocumentSchema[]>([]);
   const [future, setFuture] = useState<DocumentSchema[]>([]);
@@ -81,28 +81,12 @@ export default function EditorApp() {
     }
   }, [mode]);
 
-  // Load persisted document only after hydration to avoid SSR mismatch.
+  const docRef = useRef<DocumentSchema>(doc as DocumentSchema);
   useEffect(() => {
-    const stored = loadStored();
-    if (stored) {
-      const parsed = parseDocument(stored.document);
-      if (parsed.ok) {
-        setDoc(parsed.data);
-      }
-    }
-    setHydrated(true);
-  }, []);
-
-  const docRef = useRef(doc);
-  useEffect(() => {
-    docRef.current = doc;
+    if (doc) docRef.current = doc;
   }, [doc]);
   const historyRef = useRef<DocumentSchema[]>([]);
   const futureRef = useRef<DocumentSchema[]>([]);
-
-  useEffect(() => {
-    if (hydrated) saveStored(doc);
-  }, [doc, hydrated]);
 
   const pushHistory = useCallback((prev: DocumentSchema) => {
     historyRef.current = [...historyRef.current, prev];
@@ -124,29 +108,30 @@ export default function EditorApp() {
     if (h.length === 0) return;
     const prev = h[h.length - 1];
     historyRef.current = h.slice(0, -1);
-    futureRef.current = [doc, ...futureRef.current];
+    futureRef.current = [docRef.current, ...futureRef.current];
     setHistory(historyRef.current);
     setFuture(futureRef.current);
     setDoc(prev);
-  }, [doc]);
+  }, []);
 
   const redo = useCallback(() => {
     const f = futureRef.current;
     if (f.length === 0) return;
     const next = f[0];
-    historyRef.current = [...historyRef.current, doc];
+    historyRef.current = [...historyRef.current, docRef.current];
     futureRef.current = f.slice(1);
     setHistory(historyRef.current);
     setFuture(futureRef.current);
     setDoc(next);
-  }, [doc]);
+  }, []);
 
-  const selected = useMemo(
-    () => findElement(doc.elements, selectedId) ?? null,
-    [doc, selectedId]
-  );
+  const selected = useMemo(() => {
+    if (!doc) return null;
+    return findElement(doc.elements, selectedId) ?? null;
+  }, [doc, selectedId]);
 
   const exportPdf = useCallback(async () => {
+    if (!doc) return;
     setError(null);
     try {
       const res = await fetch("/api/pdf", {
@@ -203,7 +188,6 @@ export default function EditorApp() {
   );
 
   const handleNewBlank = useCallback(() => {
-    clearStored();
     resetTo(demoDocument());
   }, [resetTo]);
 
@@ -221,8 +205,27 @@ export default function EditorApp() {
         view={view}
         onViewChange={setView}
         onExportPdf={exportPdf}
+        saveStatus={status}
+        onRetrySave={retry}
       />
-      {mode === "generate" ? (
+      {!doc ? (
+        <div className="flex-1 flex items-center justify-center">
+          {status === "error" ? (
+            <div className="text-center">
+              <p className="text-sm text-[var(--color-text-secondary)] mb-3">{error ?? "Failed to load project"}</p>
+              <Button variant="primary" size="sm" onClick={retry}>Retry</Button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 text-[var(--color-text-secondary)]">
+              <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+              </svg>
+              <span className="text-sm">Loading project…</span>
+            </div>
+          )}
+        </div>
+      ) : mode === "generate" ? (
         <GeneratePanel
           onGenerated={resetTo}
           onCancel={() => setMode("editor")}

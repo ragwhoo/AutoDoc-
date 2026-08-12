@@ -1,0 +1,35 @@
+import { NextResponse } from "next/server";
+import type { DocumentSchema } from "@/domain/schema";
+import { ensureSchema, query } from "@/lib/db";
+
+export async function GET() {
+  try {
+    await ensureSchema();
+    const rows = (await query()`
+      SELECT id, name, updated_at FROM projects ORDER BY updated_at DESC
+    `) as Array<{ id: string; name: string; updated_at: string }>;
+    return NextResponse.json(
+      rows.map((r) => ({ id: r.id, name: r.name, updatedAt: r.updated_at }))
+    );
+  } catch (e) {
+    return NextResponse.json({ error: e instanceof Error ? e.message : "Failed to load projects" }, { status: 500 });
+  }
+}
+
+export async function POST(req: Request) {
+  try {
+    const body = (await req.json()) as { name?: string; document?: DocumentSchema };
+    const name = (body.name ?? "Untitled").trim() || "Untitled";
+    if (!body.document) {
+      return NextResponse.json({ error: "document is required" }, { status: 400 });
+    }
+    await ensureSchema();
+    const id = `proj_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    await query()`
+      INSERT INTO projects (id, name, document) VALUES (${id}, ${name}, ${JSON.stringify(body.document)}::jsonb)
+    `;
+    return NextResponse.json({ id, name }, { status: 201 });
+  } catch (e) {
+    return NextResponse.json({ error: e instanceof Error ? e.message : "Failed to create project" }, { status: 500 });
+  }
+}

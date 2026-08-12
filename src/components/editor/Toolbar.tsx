@@ -2,6 +2,8 @@ import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Segmented } from "@/components/ui/Segmented";
 import { Tooltip } from "@/components/ui/Tooltip";
+import Link from "next/link";
+import type { SaveStatus } from "@/lib/useProject";
 
 type View = "visual" | "json";
 
@@ -16,6 +18,8 @@ export function Toolbar({
   view,
   onViewChange,
   onExportPdf,
+  saveStatus,
+  onRetrySave,
 }: {
   canUndo: boolean;
   canRedo: boolean;
@@ -27,14 +31,16 @@ export function Toolbar({
   view: View;
   onViewChange: (v: View) => void;
   onExportPdf: () => void;
+  saveStatus?: SaveStatus;
+  onRetrySave?: () => void;
 }) {
   return (
     <header className="flex items-center justify-between px-4 py-2 bg-[var(--color-surface)] border-b border-[var(--color-border-subtle)]">
       <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2">
+        <Link href="/" className="flex items-center gap-2">
           <img src="/forme.svg" alt="Forme logo" className="h-14 w-14 -ml-2 object-contain" />
           <div className="text-base font-semibold text-[var(--color-text-primary)]">Forme</div>
-        </div>
+        </Link>
         <div className="h-5 w-px bg-[var(--color-border)]" />
         <div className="flex items-center gap-1">
           <Tooltip content="Undo (Ctrl+Z)" side="bottom">
@@ -61,6 +67,14 @@ export function Toolbar({
 
         <div className="h-5 w-px bg-[var(--color-border)]" />
 
+        {saveStatus ? (
+          <div className="flex items-center gap-2">
+            <SaveIndicator status={saveStatus} onRetry={onRetrySave} />
+          </div>
+        ) : null}
+
+        <div className="h-5 w-px bg-[var(--color-border)]" />
+
         <Segmented<View>
           value={view}
           onChange={onViewChange}
@@ -78,6 +92,46 @@ export function Toolbar({
       </div>
     </header>
   );
+}
+
+function SaveIndicator({ status, onRetry }: { status: SaveStatus; onRetry?: () => void }) {
+  if (status === "saving") {
+    return (
+      <span className="flex items-center gap-1.5 text-xs text-[var(--color-text-secondary)]">
+        <svg className="animate-spin h-3.5 w-3.5" viewBox="0 0 24 24" fill="none">
+          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+        </svg>
+        Saving…
+      </span>
+    );
+  }
+  if (status === "saved") {
+    return (
+      <span className="flex items-center gap-1.5 text-xs text-[var(--color-success)]">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20 6L9 17l-5-5" />
+        </svg>
+        Saved
+      </span>
+    );
+  }
+  if (status === "unsaved") {
+    return <span className="text-xs text-[var(--color-text-muted)]">Unsaved changes</span>;
+  }
+  if (status === "error") {
+    return (
+      <button onClick={onRetry} className="flex items-center gap-1.5 text-xs text-[var(--color-error)] hover:underline">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        Save failed — Retry
+      </button>
+    );
+  }
+  return null;
 }
 
 function UndoIcon() {

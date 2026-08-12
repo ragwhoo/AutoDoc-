@@ -1,0 +1,163 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/Button";
+import { useToast } from "@/components/ui/Toast";
+import type { DocumentSchema } from "@/domain/schema";
+import { demoDocument } from "@/lib/demo";
+
+interface ProjectSummary {
+  id: string;
+  name: string;
+  updatedAt: string;
+}
+
+export function ProjectsHome() {
+  const [projects, setProjects] = useState<ProjectSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const load = () => {
+    setLoading(true);
+    fetch("/api/projects")
+      .then(async (res) => {
+        const data = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(data?.error ?? "Failed to load projects");
+        setProjects(data);
+        setError(null);
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load projects"))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const createProject = async (document: DocumentSchema) => {
+    setCreating(true);
+    try {
+      const res = await fetch("/api/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "Untitled", document }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error ?? "Failed to create project");
+      router.push(`/editor/${data.id}`);
+    } catch (e) {
+      toast("error", e instanceof Error ? e.message : "Failed to create project");
+      setCreating(false);
+    }
+  };
+
+  const deleteProject = async (id: string) => {
+    if (!window.confirm("Delete this project? This cannot be undone.")) return;
+    try {
+      const res = await fetch(`/api/projects/${id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error ?? "Failed to delete project");
+      }
+      setProjects((p) => p.filter((x) => x.id !== id));
+      toast("success", "Project deleted");
+    } catch (e) {
+      toast("error", e instanceof Error ? e.message : "Failed to delete project");
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[var(--color-bg)]">
+      <header className="flex items-center justify-between px-8 py-5 bg-[var(--color-surface)] border-b border-[var(--color-border-subtle)]">
+        <div className="flex items-center gap-3">
+          <img src="/forme.svg" alt="Forme logo" className="h-12 w-12 object-contain" />
+          <div>
+            <h1 className="text-lg font-semibold text-[var(--color-text-primary)]">Forme</h1>
+            <p className="text-xs text-[var(--color-text-muted)]">Your documents</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="primary" size="sm" onClick={() => createProject(demoDocument())} disabled={creating} loading={creating}>
+            New project
+          </Button>
+        </div>
+      </header>
+
+      <main className="px-8 py-8">
+        {error && (
+          <div className="mb-6 flex items-center justify-between bg-red-50 border border-red-200 rounded-[var(--radius)] px-4 py-3">
+            <span className="text-sm text-[var(--color-error)]">{error}</span>
+            <Button variant="ghost" size="sm" onClick={load}>Retry</Button>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="flex items-center gap-2 text-[var(--color-text-secondary)] py-16 justify-center">
+            <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+            </svg>
+            <span className="text-sm">Loading projects…</span>
+          </div>
+        ) : projects.length === 0 ? (
+          <div className="text-center py-24">
+            <div className="mx-auto w-20 h-20 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl flex items-center justify-center mb-4">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                <polyline points="14,2 14,8 20,8" />
+              </svg>
+            </div>
+            <h2 className="text-lg font-semibold text-[var(--color-text-primary)] mb-1">No projects yet</h2>
+            <p className="text-sm text-[var(--color-text-secondary)] mb-5">Create your first document to get started.</p>
+            <Button variant="primary" size="sm" onClick={() => createProject(demoDocument())} disabled={creating} loading={creating}>
+              Create project
+            </Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {projects.map((p) => (
+              <div key={p.id} className="group bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius-lg)] overflow-hidden hover:shadow-lg transition-shadow">
+                <Link href={`/editor/${p.id}`} className="block">
+                  <div className="aspect-[3/4] bg-[var(--color-surface-hover)] flex items-center justify-center">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-muted)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                      <polyline points="14,2 14,8 20,8" />
+                    </svg>
+                  </div>
+                  <div className="p-3 border-t border-[var(--color-border-subtle)]">
+                    <div className="flex items-center justify-between">
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium text-[var(--color-text-primary)] truncate">{p.name}</div>
+                        <div className="text-xs text-[var(--color-text-muted)] mt-0.5">
+                          {new Date(p.updatedAt).toLocaleString()}
+                        </div>
+                      </div>
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault();
+                          deleteProject(p.id);
+                        }}
+                        className="text-[var(--color-text-muted)] hover:text-[var(--color-error)] p-1 rounded-[var(--radius-sm)] hover:bg-red-50 transition-colors"
+                        title="Delete project"
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="3,6 5,6 21,6" />
+                          <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" />
+                          <path d="M10 11v6M14 11v6" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </Link>
+              </div>
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

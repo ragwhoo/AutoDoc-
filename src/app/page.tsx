@@ -1,5 +1,10 @@
-import EditorApp from "@/components/editor/EditorApp";
+import { ProjectsHome } from "@/components/projects/ProjectsHome";
+import { ToastProvider } from "@/components/ui/Toast";
 
 export default function Home() {
-  return <EditorApp />;
+  return (
+    <ToastProvider>
+      <ProjectsHome />
+    </ToastProvider>
+  );
 }
