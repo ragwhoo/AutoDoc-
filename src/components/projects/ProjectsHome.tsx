@@ -140,11 +140,6 @@ export function ProjectsHome() {
       </header>
 
         <ParallaxHero>
-          <img
-            src="/logowithtext.svg"
-            alt="AutoDoc"
-            className="h-24 md:h-36 w-auto object-contain mb-6"
-          />
           <div className="mb-8">
             <h1 className="text-6xl md:text-8xl font-bold tracking-tight text-[var(--color-text-primary)]">
               Your Documents
