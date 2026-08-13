@@ -112,10 +112,9 @@ export function ProjectsHome() {
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: "#fdfcfa" }}>
-      <header className="absolute top-0 inset-x-0 z-[300] flex items-center justify-between px-8 py-4">
+      <header className="absolute top-0 inset-x-0 z-[300] flex items-center justify-between px-8 py-0 -translate-y-8">
         <div className="flex items-center gap-2 translate-y-0.5">
-          <img src="/autodocwhite.svg" alt="AutoDoc logo" className="h-20 w-20 object-contain shrink-0" />
-          <span className="text-xl font-bold text-[var(--color-text-primary)] leading-none">AutoDoc</span>
+          <img src="/logowithtext.svg" alt="AutoDoc logo" className="h-44 w-auto object-contain shrink-0 -translate-y-3" />
         </div>
 
         <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-[var(--color-text-secondary)]">
@@ -141,6 +140,11 @@ export function ProjectsHome() {
       </header>
 
         <ParallaxHero>
+          <img
+            src="/logowithtext.svg"
+            alt="AutoDoc"
+            className="h-24 md:h-36 w-auto object-contain mb-6"
+          />
           <div className="mb-8">
             <h1 className="text-6xl md:text-8xl font-bold tracking-tight text-[var(--color-text-primary)]">
               Your Documents
