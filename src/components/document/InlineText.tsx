@@ -50,7 +50,10 @@ export function InlineText({
       spellCheck={false}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
-      onBlur={(e: React.FocusEvent<HTMLElement>) => onCommit(e.currentTarget.textContent ?? "")}
+      onBlur={(e: React.FocusEvent<HTMLElement>) => {
+        const next = e.currentTarget.textContent ?? "";
+        if (next !== value) onCommit(next);
+      }}
       style={editable ? { ...style, outline: "2px solid #a3a3a3", cursor: "text" } : style}
     >
       {value}
