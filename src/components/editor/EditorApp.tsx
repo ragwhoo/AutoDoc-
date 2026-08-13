@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { staggerIn } from "@/lib/animation";
-import type { DocumentSchema, Element } from "@/domain/schema";
+import type { DocumentSchema, DocumentElement, Element } from "@/domain/schema";
 import { parseDocument } from "@/domain/validation";
 import { emptyDocument } from "@/lib/demo";
 import { useProject } from "@/lib/useProject";
@@ -187,6 +187,32 @@ export default function EditorApp({ projectId }: { projectId: string }) {
     [resetTo]
   );
 
+  const handleElementChange = useCallback(
+    (el: DocumentElement) =>
+      updateDoc({ ...docRef.current, elements: replaceElement(docRef.current.elements, el) }),
+    [updateDoc]
+  );
+
+  const handleAddChild = useCallback(
+    (sectionId: string, leaf: Element) => {
+      const next = docRef.current.elements.map((e) =>
+        e.type === "section" && e.id === sectionId
+          ? { ...e, children: [...e.children, leaf] }
+          : e
+      );
+      updateDoc({ ...docRef.current, elements: next });
+    },
+    [updateDoc]
+  );
+
+  const handleDelete = useCallback(
+    (id: string) => {
+      if (selectedId === id) setSelectedId(null);
+      updateDoc({ ...docRef.current, elements: removeElement(docRef.current.elements, id) });
+    },
+    [updateDoc, selectedId]
+  );
+
   const handleNewBlank = useCallback(() => {
     resetTo(emptyDocument());
   }, [resetTo]);
@@ -252,7 +278,15 @@ export default function EditorApp({ projectId }: { projectId: string }) {
                 >
                   {doc.elements.map((el) => (
                     <div key={el.id}>
-                      <DocumentElementView el={el} theme={doc.theme} onSelect={setSelectedId} selectedId={selectedId} />
+                      <DocumentElementView
+                        el={el}
+                        theme={doc.theme}
+                        onSelect={setSelectedId}
+                        selectedId={selectedId}
+                        onChange={handleElementChange}
+                        onAddChild={handleAddChild}
+                        onDelete={handleDelete}
+                      />
                     </div>
                   ))}
                 </A4Canvas>

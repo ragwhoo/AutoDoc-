@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Element, TextRole, Theme } from "@/domain/schema";
 import { textStyle, textFontFamily } from "@/domain/typography";
+import { InlineText } from "./InlineText";
 
 const ROLE_TAG: Record<TextRole, "h3" | "h4" | "p"> = {
   heading: "h3",
@@ -13,17 +14,21 @@ export function ElementView({
   theme,
   onSelect,
   selectedId,
+  onChange,
 }: {
   el: Element;
   theme: Theme;
   onSelect?: (id: string) => void;
   selectedId?: string | null;
+  onChange?: (el: Element) => void;
 }) {
   const isSelected = selectedId === el.id;
+  const editable = !!onChange && isSelected;
+  const select = () => onSelect?.(el.id);
   const wrap = (node: ReactNode) =>
     onSelect ? (
       <div
-        onClick={() => onSelect(el.id)}
+        onClick={select}
         style={{ cursor: "pointer", outline: isSelected ? "2px solid #a3a3a3" : "none" }}
       >
         {node}
@@ -31,13 +36,17 @@ export function ElementView({
     ) : (
       node
     );
+
   switch (el.type) {
     case "text": {
       const st = textStyle(el, theme);
       const Tag = ROLE_TAG[el.role];
       return wrap(
-        <Tag
-          data-el={el.id}
+        <InlineText
+          as={Tag}
+          editable={editable}
+          value={el.content}
+          onCommit={(v) => onChange?.({ ...el, content: v })}
           style={{
             fontFamily: textFontFamily(el, theme),
             fontSize: st.fontSize,
@@ -48,18 +57,21 @@ export function ElementView({
             textAlign: st.align,
             textTransform: st.transform === "none" ? undefined : st.transform,
             margin: "0 0 3mm",
+            display: "block",
           }}
-        >
-          {el.content}
-        </Tag>
+        />
       );
     }
     case "field": {
       const v = el.value ?? el.label;
       return wrap(
-        <p data-el={el.id} data-key={el.key} style={{ fontSize: el.style?.fontSize, margin: "0 0 3mm" }}>
-          {v}
-        </p>
+        <InlineText
+          as="p"
+          editable={editable}
+          value={v}
+          onCommit={(nv) => onChange?.({ ...el, value: nv })}
+          style={{ fontSize: el.style?.fontSize, margin: "0 0 3mm", display: "block" }}
+        />
       );
     }
     case "image":
@@ -99,7 +111,19 @@ export function ElementView({
           }}
         >
           {el.items.map((item, i) => (
-            <li key={i}>{item}</li>
+            <li key={i}>
+              <InlineText
+                as="span"
+                editable={editable}
+                value={item}
+                onCommit={(v) =>
+                  onChange?.({
+                    ...el,
+                    items: el.items.map((it, idx) => (idx === i ? v : it)),
+                  })
+                }
+              />
+            </li>
           ))}
         </ul>
       );
@@ -117,6 +141,11 @@ export function ElementView({
         lineHeight: st.lineHeight,
         verticalAlign: "top",
       } as const;
+      const commitCell = (ri: number, ci: number, v: string) =>
+        onChange?.({
+          ...el,
+          rows: el.rows.map((r, i) => (i === ri ? r.map((c, j) => (j === ci ? v : c)) : r)),
+        });
       return wrap(
         <table
           data-el={el.id}
@@ -127,7 +156,7 @@ export function ElementView({
               <tr>
                 {el.rows[0].map((cell, ci) => (
                   <th key={ci} style={{ ...cellStyle, background: "#f3f3f3" }}>
-                    {cell}
+                    <InlineText as="span" editable={editable} value={cell} onCommit={(v) => commitCell(0, ci, v)} />
                   </th>
                 ))}
               </tr>
@@ -138,7 +167,7 @@ export function ElementView({
               <tr key={ri}>
                 {row.map((cell, ci) => (
                   <td key={ci} style={cellStyle}>
-                    {cell}
+                    <InlineText as="span" editable={editable} value={cell} onCommit={(v) => commitCell(ri + 1, ci, v)} />
                   </td>
                 ))}
               </tr>
