@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from "react";
 
 type TagName = "span" | "h2" | "h3" | "h4" | "p" | "li";
 
@@ -37,7 +37,7 @@ export function InlineText({
     if (e.key === "Escape") e.currentTarget.blur();
   };
 
-  const handleClick = (e: MouseEvent<HTMLElement>) => {
+  const handleClick = () => {
     if (!editable) onSelect?.();
   };
 
